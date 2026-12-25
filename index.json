@@ -21,7 +21,7 @@
       "files": 59,
       "size": 620393,
       "sha256": "9e8bf519f4ff006ea90b978a88ed9deff342841fc858d597d1af77b754490e43",
-      "commit": "",
+      "commit": "1ab7b8ea2cddef5c5799b587a581fe77ed458298",
       "components": [
         "architecture-topology",
         "changelog",
