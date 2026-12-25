@@ -1,5 +1,5 @@
 {
-  "comment": "Which folders of the private plugin library go into this repo. Only what is listed here is copied (an allowlist). copyrightHolder/copyrightYear fill the MIT licence and the ccb-laas notice; licence texts are in tools/legal/.",
+  "comment": "Which folders of the private plugin library go into this repo. Only what is listed here is copied (an allowlist). copyrightHolder/copyrightYear fill the MIT licence and the ccb-laas notice; licence texts are in tools/legal/. \"keep\" lists paths only this repo has (the library no longer does); an export preserves them.",
   "copyrightYear": 2026,
   "copyrightHolder": "Botling",
   "skipNames": [
@@ -50,40 +50,63 @@
       "from": "ccb-components",
       "to": "botling-components-basic",
       "include": [
+        "components/choices",
+        "components/component-kit",
+        "components/contribution-board",
+        "components/cpu-snapshot",
+        "components/disk-usage-breakdown",
+        "components/engine-skills",
+        "components/estimate-ranges",
+        "components/github-ci",
+        "components/grouped-bar-errorbar",
+        "components/multi-select",
+        "components/script-image-card",
+        "components/simple-diff",
+        "components/web-preview",
+        "scripts/contribution-board-json.py",
+        "scripts/disk-usage.py",
+        "scripts/engine-skills.py",
+        "scripts/image-card/image-note.py",
+        "scripts/image-card/train-curve.py",
+        "test/test_contribution_board.py"
+      ],
+      "keep": [
         "components/architecture-topology",
         "components/changelog",
         "components/commit-log",
-        "components/component-kit",
-        "components/contribution-board",
         "components/cpu-load",
-        "components/disk-usage-breakdown",
-        "components/engine-skills",
         "components/git-diff",
-        "components/github-ci",
         "components/memory-usage-analysis",
-        "components/multi-select",
         "components/release-progress",
-        "components/script-image-card",
         "components/versions-summary",
         "components/weather-card",
-        "components/web-preview",
-        "scripts/contribution-board-json.py",
         "scripts/cpu-load.py",
-        "scripts/disk-usage.py",
-        "scripts/engine-skills.py",
         "scripts/git-log-json.py",
         "scripts/git-show-detail.py",
-        "scripts/memory-usage.py",
-        "test/test_contribution_board.py"
+        "scripts/memory-usage.py"
       ],
       "skip": [
-        "components/script-image-card/cache"
+        "components/script-image-card/cache",
+        "components/choices/template.prev.html",
+        "components/component-kit/template.prev.html",
+        "components/contribution-board/template.prev.html",
+        "components/cpu-snapshot/template.prev.html",
+        "components/disk-usage-breakdown/template.prev.html",
+        "components/engine-skills/template.prev.html",
+        "components/estimate-ranges/template.prev.html",
+        "components/github-ci/template.prev.html",
+        "components/grouped-bar-errorbar/template.prev.html",
+        "components/multi-select/template.prev.html",
+        "components/script-image-card/template.prev.html",
+        "components/simple-diff/template.prev.html",
+        "components/web-preview/template.prev.html",
+        "components/script-image-card/script-image.conf"
       ],
       "packageJson": {
         "name": "botling-components-basic",
         "displayName": "Basic components",
-        "version": "1.0.0",
-        "description": "Generic cards for chats and the Board: commit log, git diff, GitHub CI, changelog, CPU, memory and disk usage, contribution board, architecture diagram, multi-select and more. Each card is a folder in components/ (template.html + about.md).",
+        "version": "1.1.0",
+        "description": "Generic cards for chats and the Board: choice cards with question groups, commit log, git diff, side-by-side diff, GitHub CI, changelog, CPU, memory and disk usage, contribution board, charts, estimate ranges and more. Each card is a folder in components/ (template.html + about.md).",
         "license": "MIT",
         "engines": {
           "ccb": "^2.0.0"
@@ -103,9 +126,21 @@
   ],
   "rewrites": [
     {
+      "kind": "card command path (in a tag attribute)",
+      "files": "botling-components-basic/components/*/about.md",
+      "pattern": "command=\\\"python3 '(?:~|/Users/[^/\\s\\\"']+)(?:/\\.claudecodebot/plugins|/Library/Application Support/Botling[^/\\\"']*/(?:core|server)/plugins)/ccb-components/([^']+)'([^\\\"]*)\\\"",
+      "replace": "command='python3 \"$BOTLING_DATA_DIR/plugins/botling-components-basic/$1\"$2'"
+    },
+    {
       "kind": "card command path (library folder renamed)",
       "files": "botling-components-basic/components/*/about.md",
-      "pattern": "([\"']?)(?:~|/Users/[^/\\s\"']+)(?:/\\.claudecodebot/plugins|/Library/Application Support/Botling[^/\"']*/core/plugins)/ccb-components/([^\\s\"'`]+)\\1",
+      "pattern": "`(?:~|/Users/[^/\\s\\\"']+)(?:/\\.claudecodebot/plugins|/Library/Application Support/Botling[^/\\\"']*/(?:core|server)/plugins)/ccb-components/([^`]*)`",
+      "replace": "`$BOTLING_DATA_DIR/plugins/botling-components-basic/$1`"
+    },
+    {
+      "kind": "card command path (library folder renamed)",
+      "files": "botling-components-basic/components/*/about.md",
+      "pattern": "([\\\"']?)(?:~|/Users/[^/\\s\\\"']+)(?:/\\.claudecodebot/plugins|/Library/Application Support/Botling[^/\\\"']*/(?:core|server)/plugins)/ccb-components/([^\\s\\\"'`]+)\\1",
       "replace": "\"$BOTLING_DATA_DIR/plugins/botling-components-basic/$2\""
     },
     {
@@ -113,6 +148,84 @@
       "files": "botling-components-basic/components/release-progress/about.md",
       "pattern": "The Command runs in the ClaudeCodeBot project folder",
       "replace": "The Command runs in the bot's project folder"
+    },
+    {
+      "kind": "platform note",
+      "files": "botling-components-basic/components/disk-usage-breakdown/about.md",
+      "pattern": "of the Mac Data volume, a donut chart",
+      "replace": "of the Mac Data volume (the Command works on macOS only; on Linux it cannot read the totals), a donut chart"
+    },
+    {
+      "kind": "platform note",
+      "files": "botling-components-basic/components/script-image-card/about.md",
+      "pattern": "The real conf is git-ignored; only name scripts you trust\\.",
+      "replace": "Updating the plugin replaces this folder, so keep a copy of your conf elsewhere. `run.sh` needs zsh (macOS has it; on Linux install it first). Only name scripts you trust."
+    },
+    {
+      "kind": "private example words",
+      "files": "botling-components-basic/components/contribution-board/about.md",
+      "pattern": "(\"authors\": \\[\\{\"name\": )\"[^\"]*\"",
+      "replace": "$1\"alice\""
+    },
+    {
+      "kind": "private example words",
+      "files": "botling-components-basic/components/grouped-bar-errorbar/about.md",
+      "pattern": "(Use it to compare one number across categories × series)[^\\n]*?(\\. It only displays)",
+      "replace": "$1, e.g. training time per run of each model (Model A / Model B / Model C) on two machines, split by dataset (Set 1 | Set 2)$2"
+    },
+    {
+      "kind": "private example words",
+      "files": "botling-components-basic/components/grouped-bar-errorbar/about.md",
+      "pattern": "\\{\\n  \"title\": [\\s\\S]*?\\n\\}(?=\\n```)",
+      "replace": "{\n  \"title\": \"訓練速度：GPU B 比 GPU A 快約一倍\",\n  \"subtitle\": \"每個 run 的訓練時間（越短越好），5-fold 平均\",\n  \"unit\": \"分鐘／run\",\n  \"footnote\": \"誤差線為 ±1 SD；n 為 run 數。Set 2 沒有在 GPU B 上跑過 Model C。\",\n  \"series\": [\n    {\"name\": \"GPU A\", \"color\": \"blue\"},\n    {\"name\": \"GPU B\", \"color\": \"orange\"}\n  ],\n  \"groups\": [\n    {\"name\": \"Set 1\", \"categories\": [\n      {\"label\": \"Model A\", \"values\": [{\"mean\": 12, \"sd\": 0.8, \"n\": 10}, {\"mean\": 6, \"sd\": 0.4, \"n\": 10}]},\n      {\"label\": \"Model B\", \"values\": [{\"mean\": 8, \"sd\": 0.8, \"n\": 10}, {\"mean\": 4, \"sd\": 0.4, \"n\": 10}]},\n      {\"label\": \"Model C\", \"values\": [{\"mean\": 15, \"sd\": 0.8, \"n\": 10}, {\"mean\": 8, \"sd\": 0.4, \"n\": 10}]}\n    ]},\n    {\"name\": \"Set 2\", \"categories\": [\n      {\"label\": \"Model A\", \"values\": [{\"mean\": 21, \"sd\": 0.8, \"n\": 10}, {\"mean\": 11, \"sd\": 0.4, \"n\": 10}]},\n      {\"label\": \"Model B\", \"values\": [{\"mean\": 14, \"sd\": 0.8, \"n\": 10}, {\"mean\": 7, \"sd\": 0.4, \"n\": 10}]},\n      {\"label\": \"Model C\", \"values\": [{\"mean\": 26, \"sd\": 0.8, \"n\": 10}, null]}\n    ]}\n  ]\n}"
+    },
+    {
+      "kind": "private example words",
+      "files": "botling-components-basic/components/grouped-bar-errorbar/about.md",
+      "pattern": "(A plain string )`\"[^\"`]*\"`( is accepted as )`\\{\"name\": \"[^\"`]*\"\\}`",
+      "replace": "$1`\"GPU A\"`$2`{\"name\": \"GPU A\"}`"
+    },
+    {
+      "kind": "private example words",
+      "files": "botling-components-basic/components/grouped-bar-errorbar/about.md",
+      "pattern": "(<show name=\"grouped-bar-errorbar\" id=)\"[^\"]*\"",
+      "replace": "$1\"train-speed\""
+    },
+    {
+      "kind": "private example words",
+      "files": "botling-components-basic/components/grouped-bar-errorbar/template.html",
+      "pattern": "var EX = '[^\\n]*';",
+      "replace": "var EX = '{\"title\":\"訓練速度\",\"unit\":\"分鐘／run\",\"series\":[{\"name\":\"GPU A\"},{\"name\":\"GPU B\"}],\"groups\":[{\"name\":\"Set 1\",\"categories\":[{\"label\":\"Model A\",\"values\":[{\"mean\":3.2,\"sd\":0.2,\"n\":10},{\"mean\":1.4,\"sd\":0.1,\"n\":10}]}]}]}';"
+    },
+    {
+      "kind": "private example words",
+      "files": "botling-components-basic/components/estimate-ranges/about.md",
+      "pattern": "\\{\\n  \"title\": [\\s\\S]*?\\n\\}(?=\\n```)",
+      "replace": "{\n  \"title\": \"頁面載入各段耗時：目前只有推估\",\n  \"question\": \"為什麼沒先量各段花了多少時間，就叫我選修法？\",\n  \"basis\": \"estimate\",\n  \"basisNote\": \"只讀了程式碼，沒有實際量過。\",\n  \"unit\": \"ms\",\n  \"items\": [\n    { \"label\": \"畫面重繪\", \"low\": 150, \"high\": 600 },\n    { \"label\": \"清單重建\", \"low\": 300, \"high\": 1500 },\n    { \"label\": \"等設定寫入硬碟\", \"low\": 30, \"high\": 200 }\n  ],\n  \"recommendation\": \"先實際量一次再決定修哪一項，不拿推估直接請你做決定。\",\n  \"options\": [\n    \"加上計時，量出各段實際耗時\",\n    \"先看現有的效能紀錄\"\n  ],\n  \"confirm\": \"你要的是這個嗎？確認後我再開始。\"\n}"
+    },
+    {
+      "kind": "private example words",
+      "files": "botling-components-basic/components/estimate-ranges/about.md",
+      "pattern": "(the point of the card, e\\.g\\. )\"[^\"]*\"",
+      "replace": "$1\"頁面載入各段耗時：目前只有推估\""
+    },
+    {
+      "kind": "private example words",
+      "files": "botling-components-basic/components/estimate-ranges/about.md",
+      "pattern": "(<show name=\"estimate-ranges\" id=)\"[^\"]*\"",
+      "replace": "$1\"load-timing\""
+    },
+    {
+      "kind": "private example words",
+      "files": "botling-components-basic/components/estimate-ranges/about.md",
+      "pattern": "(where the numbers come from \\()\"[^\"]*\"",
+      "replace": "$1\"只讀了程式碼，沒有實際量過\""
+    },
+    {
+      "kind": "test fixture date (the collector counts from the real clock)",
+      "files": "botling-components-basic/test/test_contribution_board.py",
+      "pattern": "self\\.commit\\('(selected|valid)\\\\n', '2026-10-24T10:00:00\\+08:00'\\)",
+      "replace": "self.now = datetime.now().astimezone()\n        self.commit('$1\\n', self.now.isoformat())"
     }
   ]
 }

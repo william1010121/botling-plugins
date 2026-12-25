@@ -37,6 +37,6 @@ Optional (bot only): none.
 
 ## Display rules
 
-- Large tile / panel: one column per engine with expandable lists (Skills, MCP servers, Botling plugin skills); open sections stay open across refreshes.
+- Large tile / panel: one column per engine with expandable lists (Skills, MCP servers, Botling plugin skills); open sections stay open, and lists keep their scroll position, across refreshes (new data redraws inside the kept frame).
 - Small tile (about 1x1 / 2x1): only each engine's skill count and MCP count (failed MCP shown in red).
 - Pin chip: status like "C60 X15 A16" (skill counts); tone warning when an engine is unreadable or an MCP failed, else good.

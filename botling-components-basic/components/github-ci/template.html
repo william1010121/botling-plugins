@@ -1,67 +1,72 @@
 <meta name="ccb-kit" content="1">
 <style>
+  /* ccb-layout:start — copied from ccb-components/layout.css by scripts/sync-layout.py; edit there, not here */
+:root{--ccb-space:var(--ccb-density-space, 4px);--ccb-rad:var(--ccb-density-radius, 4px);--ccb-edge-y:calc(var(--ccb-space) * 1.5);--ccb-edge-x:calc(var(--ccb-space) * 3);--ccb-stroke:1px;--ccb-tap:44px;--ccb-line:var(--ccb-density-line, 1.4);--ccb-font-2xs:10px;--ccb-font-xs:11px;--ccb-font-sm:12px;--ccb-font-md:13px;--ccb-font-base:14px;--ccb-font-lg:16px;--ccb-font-xl:20px;--ccb-font-num:28px;--ccb-font-hero:40px;--ccb-gridline:1px;--ccb-bar:18px;--ccb-row-h:30px;--ccb-chart-h:132px;--ccb-plot-h:200px;--ccb-meter:5px;--ccb-dot:8px;--ccb-list-row:24px}
+html[data-surface="chat"]{--ccb-edge-x:0px}
+/* ccb-layout:end */
   html, body { margin:0; background:transparent; }
   html[data-surface="board"], html[data-surface="board"] body, html[data-surface="board"] #app { height:100%; }
-  .ci-card { --ccb-pad:12px; }
+  .ci-card { --ccb-pad:calc(var(--ccb-space) * 3); }
+  .ccb-card.ci-card { padding-block:var(--ccb-edge-y); padding-inline:min(var(--ccb-edge-x), var(--ccb-pad)); }
   html[data-surface="board"] .ci-card { height:100%; }
   .ci, .ci * { box-sizing:border-box; }
-  .ci { display:flex; flex-direction:column; flex:1; min-width:0; min-height:0; color:var(--text); font:14px/1.4 -apple-system,BlinkMacSystemFont,"PingFang TC",sans-serif; overflow-wrap:anywhere; }
+  .ci { display:flex; flex-direction:column; flex:1; min-width:0; min-height:0; color:var(--text); font:var(--ccb-font-base)/var(--ccb-line) -apple-system,BlinkMacSystemFont,"PingFang TC",sans-serif; overflow-wrap:anywhere; }
   .ci > * { flex:none; }
-  .titlebar { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 8px; padding-right:36px; }
-  .title { font-size:16px; font-weight:600; }
-  .summary { margin-top:4px; font-size:14px; font-weight:500; line-height:1.4; display:flex; align-items:center; gap:8px; }
+  .titlebar { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 calc(var(--ccb-space) * 2); padding-right:36px /* fixed px: room for the corner controls of the app */; }
+  .title { font-size:var(--ccb-font-lg); font-weight:600; }
+  .summary { margin-top:var(--ccb-space); font-size:var(--ccb-font-base); font-weight:500; line-height:var(--ccb-line); display:flex; align-items:center; gap:calc(var(--ccb-space) * 2); }
   .summary.ok { color:var(--green); } .summary.bad { color:var(--error); } .summary.run { color:var(--blue); }
-  .notitle .summary { padding-right:36px; }
-  .empty, .errtext { margin-top:10px; color:var(--muted); }
-  .errtext { white-space:pre-wrap; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12px; line-height:1.5; color:var(--error); }
+  .notitle .summary { padding-right:36px /* fixed px: room for the corner controls of the app */; }
+  .empty, .errtext { margin-top:calc(var(--ccb-space) * 2.5); color:var(--muted); }
+  .errtext { white-space:pre-wrap; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:var(--ccb-font-sm); line-height:calc(var(--ccb-line) + 0.1); color:var(--error); }
 
-  .dot { flex:none; display:inline-block; width:10px; height:10px; border-radius:50%; background:var(--faint, #8B8B96); }
+  .dot { flex:none; display:inline-block; width:calc(var(--ccb-dot) * 1.25); height:calc(var(--ccb-dot) * 1.25); border-radius:50%; background:var(--faint, #8B8B96); }
   .dot.ok { background:var(--green); } .dot.bad { background:var(--error); } .dot.warn { background:var(--orange); } .dot.off { background:var(--faint, #8B8B96); }
-  .dot.run { background:none; border:2px solid color-mix(in srgb, var(--text) 14%, transparent); border-top-color:var(--blue); animation:spin .9s linear infinite; }
+  .dot.run { background:none; border:calc(var(--ccb-stroke) * 2) solid color-mix(in srgb, var(--text) 14%, transparent); border-top-color:var(--blue); animation:spin .9s linear infinite; }
   @keyframes spin { to { transform:rotate(360deg); } }
   @media (prefers-reduced-motion: reduce) { .dot.run { animation-duration:3s; } }
 
-  .body { margin-top:8px; }
+  .body { margin-top:calc(var(--ccb-space) * 2); }
   html[data-surface="board"] .ci > .body { flex:1 1 0; min-height:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:var(--border) transparent; }
-  .body > .empty, .body > .errtext { margin-top:2px; }
-  .runs { display:flex; flex-direction:column; gap:2px; }
-  .run { min-width:0; border-radius:8px; }
+  .body > .empty, .body > .errtext { margin-top:calc(var(--ccb-space) * 0.5); }
+  .runs { display:flex; flex-direction:column; gap:calc(var(--ccb-space) * 0.5); }
+  .run { min-width:0; border-radius:var(--ccb-rad); }
   .rhead { display:flex; align-items:stretch; min-width:0; }
-  .rlink { flex:1 1 auto; min-width:0; display:flex; align-items:center; gap:10px; min-height:44px; padding:6px 8px; border:0; border-radius:8px; background:none; color:inherit; font:inherit; text-align:left; text-decoration:none; cursor:pointer; transition:background .15s, transform .1s; }
+  .rlink { flex:1 1 auto; min-width:0; display:flex; align-items:center; gap:calc(var(--ccb-space) * 2.5); min-height:var(--ccb-tap); padding:calc(var(--ccb-space) * 1.5) calc(var(--ccb-space) * 2) calc(var(--ccb-space) * 1.5) min(var(--ccb-edge-x), calc(var(--ccb-space) * 2)); /* left inset no more than --ccb-edge-x: in the chat rows line up with the reply text */ border:0; border-radius:var(--ccb-rad); background:none; color:inherit; font:inherit; text-align:left; text-decoration:none; cursor:pointer; transition:background .15s, transform .1s; }
   .rlink:hover { background:var(--hover); }
   .rlink:active { transform:scale(.99); }
-  .rlink:focus-visible, .rexp:focus-visible { outline:2px solid var(--blue); outline-offset:-2px; }
+  .rlink:focus-visible, .rexp:focus-visible { outline:calc(var(--ccb-stroke) * 2) solid var(--blue); outline-offset:calc(var(--ccb-stroke) * -2); }
   .rmain { flex:1 1 auto; min-width:0; }
-  .rline1 { display:flex; align-items:baseline; gap:8px; min-width:0; }
+  .rline1 { display:flex; align-items:baseline; gap:calc(var(--ccb-space) * 2); min-width:0; }
   .rwf { flex:none; max-width:50%; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .rtitle { flex:1 1 auto; min-width:0; color:var(--muted); font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .rline2 { margin-top:2px; display:flex; align-items:center; gap:8px; min-width:0; font-size:12px; color:var(--muted); }
+  .rtitle { flex:1 1 auto; min-width:0; color:var(--muted); font-size:var(--ccb-font-md); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .rline2 { margin-top:calc(var(--ccb-space) * 0.5); display:flex; align-items:center; gap:calc(var(--ccb-space) * 2); min-width:0; font-size:var(--ccb-font-sm); color:var(--muted); }
   .branch { min-width:0; max-width:60%; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; color:var(--blue); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .rtime { flex:none; margin-left:auto; font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap; }
-  .rexp { flex:none; width:44px; min-height:44px; border:0; border-radius:8px; background:none; color:var(--muted); font:inherit; font-size:16px; cursor:pointer; transition:background .15s, color .15s; }
+  .rtime { flex:none; margin-left:auto; font-size:var(--ccb-font-sm); color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .rexp { flex:none; width:var(--ccb-tap); min-height:var(--ccb-tap); border:0; border-radius:var(--ccb-rad); background:none; color:var(--muted); font:inherit; font-size:var(--ccb-font-lg); cursor:pointer; transition:background .15s, color .15s; }
   .rexp:hover { background:var(--hover); color:var(--text); }
   .rexp .chev { display:inline-block; transition:transform .2s; }
   .run.open .rexp .chev { transform:rotate(90deg); }
-  .jobs { margin:0 0 6px 28px; padding:4px 0 4px 12px; border-left:2px solid color-mix(in srgb, var(--text) 14%, transparent); display:flex; flex-direction:column; gap:2px; }
-  .job { display:flex; align-items:center; gap:8px; min-height:24px; font-size:13px; min-width:0; }
+  .jobs { margin:0 0 calc(var(--ccb-space) * 1.5) calc(var(--ccb-space) * 7); padding:var(--ccb-space) 0 var(--ccb-space) calc(var(--ccb-space) * 3); border-left:calc(var(--ccb-stroke) * 2) solid color-mix(in srgb, var(--text) 14%, transparent); display:flex; flex-direction:column; gap:calc(var(--ccb-space) * 0.5); }
+  .job { display:flex; align-items:center; gap:calc(var(--ccb-space) * 2); min-height:var(--ccb-list-row); font-size:var(--ccb-font-md); min-width:0; }
   .job .jname { flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .job .jst { flex:none; font-size:12px; color:var(--muted); }
-  .jmsg { padding:4px 0; font-size:12px; color:var(--muted); }
-  .jmsg.load { display:flex; align-items:center; gap:8px; }
+  .job .jst { flex:none; font-size:var(--ccb-font-sm); color:var(--muted); }
+  .jmsg { padding:var(--ccb-space) 0; font-size:var(--ccb-font-sm); color:var(--muted); }
+  .jmsg.load { display:flex; align-items:center; gap:calc(var(--ccb-space) * 2); }
   .jmsg.bad { color:var(--error); white-space:pre-wrap; }
 
   /* list mode: one line per run */
-  .mode-list .rlink { min-height:34px; padding:3px 8px; }
+  .mode-list .rlink { min-height:calc(var(--ccb-list-row) + var(--ccb-space) * 2.5); padding:var(--ccb-space) calc(var(--ccb-space) * 2) var(--ccb-space) min(var(--ccb-edge-x), calc(var(--ccb-space) * 2)); }
   .mode-list .rline1 { align-items:center; }
   .mode-list .rwf { max-width:45%; }
   .mode-list .rtime { margin-left:0; }
 
   /* tiny mode */
-  .s1 { display:flex; flex-direction:column; justify-content:center; gap:4px; min-width:0; flex:1 1 0; min-height:0; padding-right:28px; }
-  .s1top { display:flex; align-items:center; gap:8px; font-size:15px; font-weight:600; min-width:0; }
-  .s1top .dot { width:16px; height:16px; }
+  .s1 { display:flex; flex-direction:column; justify-content:center; gap:var(--ccb-space); min-width:0; flex:1 1 0; min-height:0; padding-right:28px /* fixed px: room for the corner controls of the app */; }
+  .s1top { display:flex; align-items:center; gap:calc(var(--ccb-space) * 2); font-size:calc((var(--ccb-font-base) + var(--ccb-font-lg)) / 2); font-weight:600; min-width:0; }
+  .s1top .dot { width:calc(var(--ccb-space) * 4); height:calc(var(--ccb-space) * 4); }
   .s1top .nm { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .s1sub { font-size:13px; color:var(--muted); font-variant-numeric:tabular-nums; }
+  .s1sub { font-size:var(--ccb-font-md); color:var(--muted); font-variant-numeric:tabular-nums; }
   .s1sub .rtime { margin:0; font-size:inherit; color:inherit; }
   .s1sub.ok { color:var(--green); } .s1sub.bad { color:var(--error); } .s1sub.run { color:var(--blue); }
 </style>
@@ -159,13 +164,13 @@ const openUrl = (url) => {
   window.open(url, '_blank', 'noopener');
 };
 
-// One count per data event (ccb.onData: also a refresh or a re-sent identical value). The list starts over
-// for each one (open runs, cached jobs, layout, chip), the way the old frame redraw did. useData() is not
-// used: it only redraws when the value changes, and ccb.onData must not be called next to it.
-function useDataEvents() {
-  const [s, setS] = useState(() => ({ raw: ccb.data !== undefined ? ccb.data : null, n: 1 }));
-  useEffect(() => (ccb.onData ? ccb.onData((d) => setS((x) => ({ raw: d !== undefined ? d : ccb.data, n: x.n + 1 }))) : undefined), []);
-  return s;
+// New data arrives through ccb.onData (the frame is kept): the same list re-renders with it, keeping open
+// runs and their cached jobs (reloaded when that run changed). useData() is not used: ccb.onData must not
+// be called next to it.
+function useLiveData() {
+  const [raw, setRaw] = useState(() => (ccb.data !== undefined ? ccb.data : null));
+  useEffect(() => (ccb.onData ? ccb.onData((d) => setRaw(d !== undefined ? d : ccb.data)) : undefined), []);
+  return raw;
 }
 
 function Jobs({ c }) {
@@ -221,7 +226,7 @@ function Runs({ raw }) {
 
   const [, setTick] = useState(0);
   const store = useRef(null);
-  if (!store.current) store.current = { expanded: new Set(), cache: {}, ver: 0, alive: true };
+  if (!store.current) store.current = { expanded: new Set(), cache: {}, sig: {}, ver: 0, alive: true };
   const s = store.current;
   const touch = () => { s.ver++; if (s.alive) setTick((n) => n + 1); };
   useEffect(() => () => { s.alive = false; }, []);
@@ -237,6 +242,22 @@ function Runs({ raw }) {
       s.cache[r.id] = { state: 'error', error: (e && e.message) ? e.message : String(e) };
     }).then(() => touch());
   };
+  // New data: a run that changed (status, conclusion, time) drops its cached jobs, reloaded if it is open;
+  // runs no longer listed are closed.
+  useMemo(() => {
+    const ids = new Set();
+    for (const r of runs) {
+      if (!r.id) continue;
+      ids.add(r.id);
+      const sig = [r.kind, r.label, r.updated || ''].join('|');
+      if (s.sig[r.id] !== undefined && s.sig[r.id] !== sig) {
+        delete s.cache[r.id];
+        if (s.expanded.has(r.id)) Promise.resolve().then(() => { if (s.alive && s.expanded.has(r.id)) { loadJobs(r); touch(); } });
+      }
+      s.sig[r.id] = sig;
+    }
+    for (const id of [...s.expanded]) if (!ids.has(id)) s.expanded.delete(id);
+  }, [runs]);
   const toggle = (r) => {
     if (s.expanded.has(r.id)) s.expanded.delete(r.id); else { s.expanded.add(r.id); loadJobs(r); }
     touch();
@@ -249,7 +270,7 @@ function Runs({ raw }) {
     return () => clearInterval(t);
   }, [runningCount]);
 
-  // chip, as before: once for each data event
+  // chip: again for each new data
   useEffect(() => {
     if (typeof ccb.setStatus !== 'function') return;
     try {
@@ -258,7 +279,7 @@ function Runs({ raw }) {
       else if (runningCount) ccb.setStatus({ text: 'In progress', tone: 'neutral' });
       else ccb.setStatus({ text: newest.label, tone: newest.kind === 'ok' ? 'good' : newest.kind === 'bad' ? 'bad' : newest.kind === 'warn' ? 'warning' : 'neutral' });
     } catch (e) { /* chip is optional */ }
-  }, []);
+  }, [runs, errorText]);
 
   // Board: widest content that fits, as before: full rows, one-line rows with the title, without it, fewer rows, then the newest run alone.
   const px = size && size.px;
@@ -273,7 +294,7 @@ function Runs({ raw }) {
   const board = surface === 'board';
   const tinyBySize = board && w > 0 && h > 0 && w < 200 && h < 200;
   const openIds = [...s.expanded].join(',');
-  const key = w + 'x' + h + '|' + openIds + '|' + s.ver;
+  const key = w + 'x' + h + '|' + openIds + '|' + s.ver + '|' + runs.length + '|' + (errorText ? 1 : 0);
   const [fit, setFit] = useState({ k: '', i: 0 });
   const idx = !board ? 0 : tinyBySize ? last : (fit.k === key ? fit.i : 0);
   const step = board ? steps[idx] : steps[0];
@@ -306,8 +327,8 @@ function Runs({ raw }) {
 }
 
 function App() {
-  const ev = useDataEvents();
-  return html`<${Card} class="ci-card"><${Runs} key=${ev.n} raw=${ev.raw} /><//>`;
+  const raw = useLiveData();
+  return html`<${Card} class="ci-card"><${Runs} raw=${raw} /><//>`;
 }
 
 render(html`<${App} />`, document.getElementById('app'));

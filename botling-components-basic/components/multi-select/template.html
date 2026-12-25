@@ -1,80 +1,160 @@
 <meta name="ccb-kit" content="1">
 <style>
-  html[data-surface="board"], html[data-surface="board"] body, html[data-surface="board"] #app { height:100%; margin:0; }
-  .ms-card { --ccb-pad:12px; }
-  html[data-surface="board"] .ms-card { height:100%; }
-  .ms { display:flex; flex-direction:column; gap:8px; width:100%; min-width:0; color:var(--text); }
+/* ccb-layout:start — copied from ccb-components/layout.css by scripts/sync-layout.py; edit there, not here */
+:root{--ccb-space:var(--ccb-density-space, 4px);--ccb-rad:var(--ccb-density-radius, 4px);--ccb-edge-y:calc(var(--ccb-space) * 1.5);--ccb-edge-x:calc(var(--ccb-space) * 3);--ccb-stroke:1px;--ccb-tap:44px;--ccb-line:var(--ccb-density-line, 1.4);--ccb-font-2xs:10px;--ccb-font-xs:11px;--ccb-font-sm:12px;--ccb-font-md:13px;--ccb-font-base:14px;--ccb-font-lg:16px;--ccb-font-xl:20px;--ccb-font-num:28px;--ccb-font-hero:40px;--ccb-gridline:1px;--ccb-bar:18px;--ccb-row-h:30px;--ccb-chart-h:132px;--ccb-plot-h:200px;--ccb-meter:5px;--ccb-dot:8px;--ccb-list-row:24px}
+html[data-surface="chat"]{--ccb-edge-x:0px}
+/* ccb-layout:end */
+  html[data-surface="board"], html[data-surface="board"] body, html[data-surface="board"] #app, html[data-fill] #app { height:100%; margin:0; }
+  .ms-card { --ccb-pad:calc(var(--ccb-space) * 3); }
+  .ccb-card.ms-card { padding-block:var(--ccb-edge-y); padding-inline:min(var(--ccb-edge-x), var(--ccb-pad)); }
+  /* A Board tile, or a pin the user dragged to a height of its own (data-fill): fill it, the list scrolls inside. */
+  html[data-surface="board"] .ms-card, html[data-fill] .ms-card { height:100%; box-sizing:border-box; }
+
+  /* Head (question + total), a scrolling list, and a foot (Other + Submit) that always stays below the list. */
+  .ms { display:flex; flex-direction:column; gap:calc(var(--ccb-space) * 2); width:100%; min-width:0; color:var(--text); }
+  html[data-surface="board"] .ms, html[data-fill] .ms { height:100%; }
   .ms > * { flex:none; min-width:0; }
 
-  .ms-question { margin:0 0 2px; font-size:15px; font-weight:600; line-height:1.4; overflow-wrap:anywhere; }
-  .ms-hint { font-size:12px; color:var(--muted); line-height:1.4; }
-  .ms-list { display:flex; flex-direction:column; gap:8px; }
+  .ms-head { display:flex; flex-direction:column; gap:calc(var(--ccb-space) * 0.5); }
+  .ms-question { margin:0; font-size:calc((var(--ccb-font-base) + var(--ccb-font-lg)) / 2); font-weight:600; line-height:var(--ccb-line); overflow-wrap:anywhere; }
+  /* The Board's size / ↻ / ⋯ controls float over the tile's top-right corner. */
+  html[data-surface="board"] .ms-question { padding-right:min(calc(var(--ccb-space) * 16), 30%); }
+  .ms-total { display:flex; align-items:center; gap:calc(var(--ccb-space) * 1.5); font-size:var(--ccb-font-sm); color:var(--muted); line-height:var(--ccb-line); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .ms-total b { color:var(--text); font-weight:600; font-variant-numeric:tabular-nums; }
+  .ms-total.done { color:var(--blue); }
+  .ms-total.done b { color:var(--blue); }
+  .ms-total svg { flex:none; width:calc(var(--ccb-space) * 3.5); height:calc(var(--ccb-space) * 3.5); }
 
-  /* One option: a label around a real (visually hidden) checkbox, so click, Space and focus are the browser's own. */
-  .ms-opt {
-    position:relative; display:flex; align-items:center; gap:12px;
-    min-height:48px; padding:10px 14px; box-sizing:border-box; width:100%;
-    border:1px solid var(--border); border-radius:12px; background:var(--raised);
-    cursor:pointer; text-align:left; transition:background .15s, border-color .15s;
+  /* The list scrolls inside the card: capped in the chat and a pin, filling what is left of a Board tile. */
+  .ms-scroll { overflow-y:auto; overscroll-behavior:contain; max-height:calc(var(--ccb-space) * 96); }
+  html[data-surface="board"] .ms-scroll, html[data-fill] .ms-scroll { flex:1 1 auto; min-height:0; max-height:none; }
+  .ms-scroll::-webkit-scrollbar { width:calc(var(--ccb-space) * 1.5); }
+  .ms-scroll::-webkit-scrollbar-thumb { border-radius:calc(var(--ccb-rad) * .75); background:color-mix(in srgb, var(--muted) 45%, transparent); }
+  .ms-scroll::-webkit-scrollbar-track { background:transparent; }
+  /* Fades the edge that has more past it. */
+  .ms-scroll.more-below { -webkit-mask-image:linear-gradient(to bottom, #000 calc(100% - var(--ccb-space) * 6), transparent); mask-image:linear-gradient(to bottom, #000 calc(100% - var(--ccb-space) * 6), transparent); }
+  .ms-scroll.more-above { -webkit-mask-image:linear-gradient(to top, #000 calc(100% - var(--ccb-space) * 6), transparent); mask-image:linear-gradient(to top, #000 calc(100% - var(--ccb-space) * 6), transparent); }
+  .ms-scroll.more-above.more-below { -webkit-mask-image:linear-gradient(to bottom, transparent, #000 calc(var(--ccb-space) * 6), #000 calc(100% - var(--ccb-space) * 6), transparent); mask-image:linear-gradient(to bottom, transparent, #000 calc(var(--ccb-space) * 6), #000 calc(100% - var(--ccb-space) * 6), transparent); }
+
+  .ms-group + .ms-group { margin-top:calc(var(--ccb-space) * 1.5); padding-top:calc(var(--ccb-space) * 1.5); border-top:var(--ccb-stroke) solid var(--border); }
+  .ms-ghead { display:flex; align-items:center; gap:var(--ccb-space); min-height:calc(var(--ccb-space) * 9); }
+  /* Both header buttons are 44px tall (tap size) but take 36px of the row. */
+  .ms-ghead button { margin-block:calc(var(--ccb-space) * -1); }
+  .ms-gtoggle {
+    flex:1 1 auto; min-width:0; display:flex; align-items:center; gap:calc(var(--ccb-space) * 2.5); min-height:var(--ccb-tap);
+    padding:0 calc(var(--ccb-space) * 2); border:0; border-radius:var(--ccb-rad); background:none; color:var(--text);
+    font:inherit; font-size:var(--ccb-font-md); font-weight:600; text-align:left; cursor:pointer; transition:background .15s;
   }
-  .ms-opt:hover:not(.locked) { background:var(--hover); }
-  .ms-opt:focus-within { outline:2px solid var(--blue); outline-offset:2px; }
-  .ms-opt.on { border-color:var(--blue); background:var(--selected); }
-  .ms-opt.locked { cursor:default; }
-  .ms-opt.faded { opacity:.4; }
+  .ms-gtoggle:hover { background:var(--hover); }
+  .ms-chev { flex:none; display:grid; place-items:center; width:calc(var(--ccb-space) * 4.5); height:calc(var(--ccb-space) * 4.5); color:var(--muted); transition:transform .15s; }
+  .ms-chev svg { width:calc(var(--ccb-space) * 3.5); height:calc(var(--ccb-space) * 3.5); }
+  .ms-group.shut .ms-chev { transform:rotate(-90deg); }
+  .ms-gname { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .ms-gcount {
+    flex:none; padding:0 calc(var(--ccb-space) * 2); border-radius:999px; background:color-mix(in srgb, var(--muted) 16%, transparent); color:var(--muted);
+    font-size:var(--ccb-font-xs); font-weight:500; line-height:calc(var(--ccb-space) * 5); font-variant-numeric:tabular-nums;
+  }
+  .ms-gcount.some { color:var(--blue); background:color-mix(in srgb, var(--blue) 14%, transparent); }
+  .ms-gcount .short { display:none; }
+  .ms-gall, .ms-info {
+    flex:none; display:grid; place-items:center; width:calc(var(--ccb-space) * 10); min-height:var(--ccb-tap); padding:0;
+    border:0; border-radius:var(--ccb-rad); background:none; color:var(--muted); cursor:pointer; transition:color .15s, background .15s;
+  }
+  .ms-gall svg, .ms-info svg { width:calc(var(--ccb-space) * 4.5); height:calc(var(--ccb-space) * 4.5); }
+  .ms-gall:hover:not(:disabled), .ms-info:hover { color:var(--text); background:var(--hover); }
+  .ms-gall.all { color:var(--blue); }
+  .ms-gall:disabled { cursor:default; opacity:.35; }
+  .ms-gtoggle:focus-visible, .ms-gall:focus-visible, .ms-info:focus-visible { outline:calc(var(--ccb-stroke) * 2) solid var(--blue); outline-offset:calc(var(--ccb-stroke) * -2); }
+
+  /* Options: one compact line each, in as many columns as the width holds. */
+  .ms-list { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, calc(var(--ccb-space) * 64)), 1fr)); column-gap:calc(var(--ccb-space) * 2); row-gap:calc(var(--ccb-space) * 0.5); align-items:start; }
+  .ms-group.shut .ms-list { display:none; }
+  .ms-row { display:grid; grid-template-columns:minmax(0, 1fr) auto; align-items:center; border-radius:var(--ccb-rad); transition:background .15s; }
+  .ms-row:hover:not(.locked) { background:var(--hover); }
+  .ms-row.on { background:var(--selected); }
+  .ms-row.on:hover:not(.locked) { background:color-mix(in srgb, var(--blue) 22%, var(--selected)); }
+  .ms-row.faded > .ms-opt, .ms-row.faded > .ms-detail { opacity:.45; }
+  .ms-row:has(.ms-opt:focus-visible), .ms-row:has(input:focus-visible) { outline:calc(var(--ccb-stroke) * 2) solid var(--blue); outline-offset:calc(var(--ccb-stroke) * -2); }
+
+  /* A label around a real (visually hidden) checkbox, so click, Space and focus are the browser's own. */
+  .ms-opt {
+    position:relative; display:flex; align-items:center; gap:calc(var(--ccb-space) * 2.5); min-width:0;
+    min-height:calc(var(--ccb-space) * 8); padding:calc(var(--ccb-space) * 1.5) calc(var(--ccb-space) * 2); box-sizing:border-box;
+    cursor:pointer; text-align:left;
+  }
+  .ms-row.locked .ms-opt { cursor:default; }
   .ms-opt input[type="checkbox"] { position:absolute; opacity:0; width:1px; height:1px; margin:0; pointer-events:none; }
   .ms-box {
-    flex:none; position:relative; width:22px; height:22px; box-sizing:border-box;
-    border-radius:6px; border:1.5px solid color-mix(in srgb, var(--muted) 45%, var(--ground)); background:var(--ground); transition:background .15s, border-color .15s;
+    flex:none; position:relative; width:calc(var(--ccb-space) * 4.5); height:calc(var(--ccb-space) * 4.5); box-sizing:border-box;
+    border-radius:calc(var(--ccb-rad) * 0.75); border:calc(var(--ccb-stroke) * 1.5) solid color-mix(in srgb, var(--muted) 55%, transparent); background:transparent; transition:background .15s, border-color .15s;
   }
-  .ms-opt.on .ms-box { border-color:var(--blue); background:var(--blue); }
+  .ms-row.on .ms-box { border-color:var(--blue); background:var(--blue); }
   .ms-box::after {
-    content:''; position:absolute; left:7px; top:3px; width:5px; height:10px;
-    border:solid #FFFFFF; border-width:0 2px 2px 0; transform:rotate(45deg); opacity:0;
+    content:''; position:absolute; left:calc(var(--ccb-space) * 1.25); top:calc(var(--ccb-space) * 0.4); width:calc(var(--ccb-space) * 1.1); height:calc(var(--ccb-space) * 2.2);
+    border:solid #FFFFFF; border-width:0 calc(var(--ccb-stroke) * 2) calc(var(--ccb-stroke) * 2) 0; transform:rotate(45deg); opacity:0;
   }
-  .ms-opt.on .ms-box::after { opacity:1; }
-  .ms-texts { display:flex; flex-direction:column; gap:2px; min-width:0; flex:1 1 auto; }
-  .ms-title { font-size:14px; line-height:1.4; overflow-wrap:anywhere; }
+  .ms-row.on .ms-box::after { opacity:1; }
+  .ms-title { min-width:0; font-size:var(--ccb-font-base); line-height:var(--ccb-line); overflow-wrap:anywhere; }
+  .ms-row.on .ms-title { font-weight:500; }
+
+  /* The detail toggle: 44px tall for touch, but only 32px of the row. */
+  .ms-info { width:calc(var(--ccb-space) * 8); margin-block:calc(var(--ccb-space) * -1.5); color:color-mix(in srgb, var(--muted) 70%, transparent); }
+  .ms-row:hover .ms-info { color:var(--muted); }
+  .ms-info[aria-expanded="true"] { color:var(--blue); }
   .ms-detail {
-    font-size:12px; color:var(--muted); line-height:1.4; overflow-wrap:anywhere;
-    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+    grid-column:1 / -1; margin:0; padding:0 calc(var(--ccb-space) * 3) calc(var(--ccb-space) * 2) calc(var(--ccb-space) * 9);
+    font-size:var(--ccb-font-sm); color:var(--muted); line-height:var(--ccb-line); overflow-wrap:anywhere;
   }
 
-  .ms-other { display:flex; flex-direction:column; gap:6px; width:100%; }
-  .ms-other.faded { opacity:.4; }
-  .ms-other-label { font-size:13px; color:var(--muted); }
-  .ms-other-label.done { color:var(--blue); font-weight:600; }
+  /* Foot: Other and Submit side by side; Submit shows its word only where there is room. */
+  .ms-foot { display:flex; align-items:stretch; gap:calc(var(--ccb-space) * 2); padding-top:calc(var(--ccb-space) * 2); border-top:var(--ccb-stroke) solid var(--border); }
+  .ms-foot.faded .ms-other { opacity:.45; }
+  .ms-other { flex:1 1 auto; min-width:0; position:relative; display:flex; }
+  .ms-other svg { position:absolute; left:calc(var(--ccb-space) * 3); top:50%; transform:translateY(-50%); width:calc(var(--ccb-space) * 4); height:calc(var(--ccb-space) * 4); color:var(--muted); pointer-events:none; }
+  .ms-other.done svg { color:var(--blue); }
   .ms-other input {
-    display:block; width:100%; min-height:48px; padding:10px 14px; box-sizing:border-box;
-    border-radius:12px; border:1px solid var(--border); background:var(--raised);
-    color:var(--text); font:inherit; font-size:16px; /* below 16px, iOS Safari auto-zooms the page on focus */
+    display:block; width:100%; min-width:0; min-height:var(--ccb-tap); padding:0 calc(var(--ccb-space) * 3) 0 calc(var(--ccb-space) * 9); box-sizing:border-box;
+    border-radius:calc(var(--ccb-rad) * 1.5); border:var(--ccb-stroke) solid var(--border); background:var(--raised);
+    color:var(--text); font:inherit; font-size:var(--ccb-font-lg); /* below 16px, iOS Safari auto-zooms the page on focus */
   }
-  .ms-other input::placeholder { color:var(--muted); }
-  .ms-other input:focus { outline:none; border-color:var(--blue); background:var(--selected); }
+  .ms-other input::placeholder { color:var(--muted); font-size:var(--ccb-font-base); }
+  .ms-other input:focus { outline:none; border-color:var(--blue); }
   .ms-other input.on { border-color:var(--blue); background:var(--selected); }
   .ms-other input:disabled { cursor:default; opacity:1; color:var(--text); }
 
-  /* Sticks to the bottom of a scrolling tile, so Submit stays reachable while the options scroll. */
   .ccb-button.ms-send {
-    position:sticky; bottom:0; width:100%; min-height:48px; margin-top:4px; padding:0 16px; box-sizing:border-box;
-    border-radius:12px; border:1px solid var(--blue); background:var(--selected); color:var(--text); font-size:14px;
+    flex:none; display:inline-flex; align-items:center; justify-content:center; gap:calc(var(--ccb-space) * 1.5);
+    min-width:var(--ccb-tap); min-height:var(--ccb-tap); padding:0 calc(var(--ccb-space) * 4); box-sizing:border-box; margin:0;
+    border-radius:calc(var(--ccb-rad) * 1.5); border:var(--ccb-stroke) solid var(--blue); background:var(--blue); color:#FFFFFF;
+    font-size:var(--ccb-font-base); font-weight:600; line-height:1; white-space:nowrap; transition:background .15s, opacity .15s;
   }
-  .ccb-button.ms-send:hover:not(:disabled) { background:color-mix(in srgb, var(--blue) 30%, var(--selected)); }
-  .ccb-button.ms-send:focus-visible { outline:2px solid var(--blue); outline-offset:2px; }
-  /* Not faded by opacity: it sticks over scrolling options, so it stays solid. */
+  .ccb-button.ms-send svg { flex:none; width:calc(var(--ccb-space) * 4); height:calc(var(--ccb-space) * 4); }
+  .ccb-button.ms-send:hover:not(:disabled) { background:color-mix(in srgb, var(--blue) 85%, #FFFFFF); }
+  .ccb-button.ms-send:focus-visible { outline:calc(var(--ccb-stroke) * 2) solid var(--blue); outline-offset:calc(var(--ccb-stroke) * 2); }
   .ccb-button.ms-send:disabled { opacity:1; cursor:default; color:var(--muted); background:var(--raised); border-color:var(--border); }
+  .ccb-button.ms-send.done:disabled { color:var(--blue); border-color:color-mix(in srgb, var(--blue) 45%, transparent); background:var(--selected); }
 
-  /* Status line: only where the list is cut off (a short or one-cell tile), saying what is ticked. */
-  .ms-status { display:none; font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .ms-status b { color:var(--text); font-weight:600; }
-  @container ccb (max-height: 239px) { .ms-status { display:block; } .ms-hint { display:none; } .ms-question { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; } }
-  @container ccb (max-width: 239px) { .ms-status { display:block; } .ms-hint { display:none; } .ms-question { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; } }
-  /* Keyboard focus scrolls an option into view; keep it clear of the sticky Submit that sits over the bottom edge. */
-  .ms-opt, .ms-other input { scroll-margin-bottom:64px; }
+  /* Narrow: Submit becomes an icon, the group count its short form. */
+  @container ccb (max-width: 359px) {
+    .ms-send-word { display:none; }
+    .ccb-button.ms-send { padding:0; width:var(--ccb-tap); }
+    .ms-gcount .long { display:none; }
+    .ms-gcount .short { display:inline; }
+  }
+  /* Short tiles: the question takes one line and the total folds into it. */
+  @container ccb (max-height: 239px) {
+    .ms-question { display:-webkit-box; -webkit-line-clamp:1; -webkit-box-orient:vertical; overflow:hidden; }
+    .ms { gap:calc(var(--ccb-space) * 1.5); }
+    .ms-foot { padding-top:calc(var(--ccb-space) * 1.5); }
+  }
+  @container ccb (max-height: 170px) { .ms-total { display:none; } }
+  /* Keyboard focus scrolls an option into view inside the list. */
+  .ms-row, .ms-ghead { scroll-margin-block:calc(var(--ccb-space) * 2); }
+  @media (prefers-reduced-motion: reduce) { .ms *, .ms *::after { transition:none !important; } }
 </style>
 <div id="app"></div>
 <script>
-const { html, render, useState, useEffect, useRef, useMemo, Card, Button } = ccb.kit;
+const { html, render, useState, useEffect, useLayoutEffect, useRef, useMemo, Card, Button } = ccb.kit;
 
 const str = (v) => (v == null ? '' : String(v));
 
@@ -84,10 +164,31 @@ function send(value) {
   if (api && typeof api.answer === 'function') api.answer(value);
 }
 
+// Words on screen follow the card's language (any CJK in the data: Chinese). The answer text itself never changes.
+const WORDS = {
+  en: {
+    picked: (n) => html`<b>${n}</b> selected`, of: (m) => ' of ' + m, plusOther: ' + Other',
+    sent: (n) => html`Submitted · <b>${n}</b> ${n === 1 ? 'answer' : 'answers'}`,
+    gLong: (n, m) => n + ' of ' + m, all: (g) => 'Select all in ' + g, none: (g) => 'Clear all in ' + g,
+    show: (t) => 'Show detail: ' + t, hide: (t) => 'Hide detail: ' + t, ungrouped: 'More',
+    other: 'Other, write your own…', otherLabel: 'Other, write your own', submit: 'Submit', submitted: 'Submitted'
+  },
+  zh: {
+    picked: (n) => html`已勾 <b>${n}</b> 項`, of: (m) => '／共 ' + m, plusOther: '＋其他',
+    sent: (n) => html`已送出 · <b>${n}</b> 項`,
+    gLong: (n, m) => '已勾 ' + n + '／共 ' + m, all: (g) => '全選「' + g + '」', none: (g) => '取消全選「' + g + '」',
+    show: (t) => '顯示說明：' + t, hide: (t) => '收起說明：' + t, ungrouped: '未分組',
+    other: '其他，自行填寫…', otherLabel: '其他，自行填寫', submit: '送出', submitted: '已送出'
+  }
+};
+
 // Same reading as before. submitted ({chosen, extra}, saved by this card on submit) wins over chosen/extra;
 // chosen/extra not null means answered. Rows keep the index they have in options (an invalid entry leaves a gap);
 // ticked titles that are no longer in options get a row of their own so they stay visible. Matching is by title
-// through a Set (never an object keyed by title), so a title like "__proto__" or a duplicate behaves.
+// through a Set / Map (never an object keyed by title), so a title like "__proto__" or a duplicate behaves.
+// Optional grouping: option.group names its group; top-level groups [{name, collapsed}] (or plain names) gives the
+// order and which start collapsed. Groups not listed follow in first-seen order; options without a group (when others
+// have one) go last under "More". No option with a group: one flat list, as before.
 function prepare(raw) {
   const d = (raw && typeof raw === 'object') ? raw : {};
   const options = Array.isArray(d.options) ? d.options : [];
@@ -97,22 +198,100 @@ function prepare(raw) {
   const answered = !!sub || chosenList !== null || extraText !== null;
   const picked = new Set(answered && chosenList ? chosenList : []);
   const known = new Set(options.filter((o) => o).map((o) => o.title));
+  let lang = 'en';
+  try { if (/[⺀-鿿豈-﫿＀-￯]/.test(JSON.stringify(d))) lang = 'zh'; } catch (e) { /* keep en */ }
+  const L = WORDS[lang];
 
   const rows = [];
   options.forEach((o, index) => {
     if (!o || typeof o.title !== 'string') return;
-    rows.push({ key: 'o' + index, title: o.title, detail: o.detail ? str(o.detail) : '', checked: picked.has(o.title) });
+    const g = typeof o.group === 'string' && o.group.trim() ? o.group.trim() : '';
+    rows.push({ key: 'o' + index, title: o.title, detail: o.detail ? str(o.detail) : '', group: g, checked: picked.has(o.title) });
   });
   if (answered && chosenList) {
-    chosenList.forEach((t, i) => { if (!known.has(t)) rows.push({ key: 'x' + i, title: str(t), detail: '', checked: true }); });
+    chosenList.forEach((t, i) => { if (!known.has(t)) rows.push({ key: 'x' + i, title: str(t), detail: '', group: '', checked: true }); });
   }
-  return { raw: d, question: d.question ? str(d.question) : '', rows: rows, answered: answered, extraText: extraText };
+
+  let groups = null;
+  if (rows.some((r) => r.group)) {
+    const byName = new Map();
+    const add = (name, collapsed) => { if (!byName.has(name)) byName.set(name, { key: 'g' + byName.size, name: name, collapsed: !!collapsed, rows: [] }); };
+    (Array.isArray(d.groups) ? d.groups : []).forEach((g) => {
+      if (typeof g === 'string' && g.trim()) add(g.trim(), false);
+      else if (g && typeof g === 'object' && typeof g.name === 'string' && g.name.trim()) add(g.name.trim(), g.collapsed === true);
+    });
+    rows.forEach((r) => { if (r.group) add(r.group, false); });
+    const loose = [];
+    rows.forEach((r) => { if (r.group) byName.get(r.group).rows.push(r); else loose.push(r); });
+    groups = Array.from(byName.values()).filter((g) => g.rows.length);
+    if (loose.length) groups.push({ key: 'g-none', name: L.ungrouped, collapsed: false, rows: loose });
+  }
+  return { raw: d, question: d.question ? str(d.question) : '', rows: rows, groups: groups, answered: answered, extraText: extraText, L: L };
 }
 
+// A floating pin (botling.board float.ts) is as tall as its content and scrolls past its most, outside this frame, so
+// innerHeight and ccb.size.px.height are only this card's own height. Its cells tell its room: float.ts gives
+// w = round(width / 140) and h = round(room under its header / 140). A pin opened above the input box is told the chat
+// size (2x2) at its full width instead, so w matching the width is what marks a floating one (same reading as choices).
+// Returns the px the whole card may be (the low end of what h stands for, so Submit is never past the bottom), else null.
+const FLOAT_CELL = 140;
+function floatRoom() {
+  if (document.documentElement.hasAttribute('data-fill') || ccb.surface !== 'pinned') return null;
+  const s = ccb.size;
+  if (!s || !s.px || !(s.w > 0) || !(s.h > 0)) return null;
+  const cols = Math.min(4, Math.max(1, Math.round((s.px.width + 2) / FLOAT_CELL)));
+  return cols === s.w ? (s.h - 0.5) * FLOAT_CELL : null;
+}
+
+// The option list: scrolls inside itself past its CSS cap (or the room a floating pin has), so the head and the foot
+// (Other + Submit) always stay in view. Fades the edge that has more past it. Only this box's scrollTop moves.
+function Scroller({ children }) {
+  const box = useRef(null);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return undefined;
+    const fit = () => {
+      const room = floatRoom();
+      if (room === null) { el.style.maxHeight = ''; return; }
+      const rest = document.documentElement.getBoundingClientRect().height - el.getBoundingClientRect().height;
+      const cap = Math.max(96, Math.floor(room - rest));
+      el.style.maxHeight = 'min(' + cap + 'px, calc(var(--ccb-space, 4px) * 96))';
+    };
+    const edges = () => {
+      const more = el.scrollHeight - el.clientHeight > 1;
+      el.classList.toggle('more-above', more && el.scrollTop > 1);
+      el.classList.toggle('more-below', more && el.scrollTop + el.clientHeight < el.scrollHeight - 1);
+    };
+    fit(); edges();
+    el.addEventListener('scroll', edges, { passive: true });
+    // Collapsing a group, opening a detail or the window narrowing changes heights: fit again, then the fades.
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { fit(); edges(); }) : null;
+    if (ro) { ro.observe(el); if (el.firstElementChild) ro.observe(el.firstElementChild); ro.observe(document.documentElement); }
+    const offSize = typeof ccb.onSize === 'function' ? ccb.onSize(() => { fit(); edges(); }) : null;
+    return () => { el.removeEventListener('scroll', edges); if (ro) ro.disconnect(); if (typeof offSize === 'function') offSize(); };
+  }, []);
+  return html`<div class="ms-scroll" ref=${box}><div class="ms-inner">${children}</div></div>`;
+}
+
+const svg = (body, w) => html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=${w || 2} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+const ICON = {
+  chev: () => svg(html`<path d="M6 9l6 6 6-6"/>`, 2.2),
+  info: () => svg(html`<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 7.6v.1" stroke-width="2.6"/>`, 1.9),
+  infoOpen: () => svg(html`<circle cx="12" cy="12" r="9"/><path d="M8.5 13.5l3.5-3.5 3.5 3.5"/>`, 1.9),
+  checkAll: () => svg(html`<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8 12.2l2.8 2.8L16.2 9.4"/>`, 1.9),
+  clearAll: () => svg(html`<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8.5 12h7"/>`, 1.9),
+  pen: () => svg(html`<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>`, 1.8),
+  send: () => svg(html`<path d="M4.5 12.5L20 4.5l-5 15.5-3.2-6.3z"/><path d="M11.8 13.7L20 4.5"/>`, 1.9),
+  done: () => svg(html`<path d="M5 12.5l4.5 4.5L19 7.5"/>`, 2.4)
+};
+
 function MultiSelect({ p }) {
+  const L = p.L;
   // checks: row key -> ticked. locked/shown/extra: what the answered card shows (from data, or from this submit).
   const m = useRef({
     checks: new Map(p.rows.map((r) => [r.key, r.checked])),
+    shut: new Map((p.groups || []).map((g) => [g.key, g.collapsed])),
+    open: new Set(),
     locked: p.answered,
     shown: p.answered && p.extraText ? p.extraText : '',
     extra: p.answered && p.extraText ? p.extraText : null,
@@ -154,53 +333,85 @@ function MultiSelect({ p }) {
   const ticked = p.rows.filter((r) => m.checks.get(r.key)).length;
   const typed = !locked && otherVal().trim() !== '';
   const canSend = !locked && (ticked > 0 || typed);
+  const answers = ticked + (m.extra ? 1 : 0);
 
-  let status;
-  if (locked) {
-    status = html`<b>Submitted</b> · ${ticked + (m.extra ? 1 : 0)} ${ticked + (m.extra ? 1 : 0) === 1 ? 'answer' : 'answers'}`;
-  } else if (ticked === 0 && !typed) {
-    status = p.rows.length + (p.rows.length === 1 ? ' option' : ' options') + ' · tick any';
-  } else {
-    status = html`<b>${ticked}</b> of ${p.rows.length} ticked${typed ? ' + Other' : ''}`;
-  }
+  const optRow = (row) => {
+    const on = !!m.checks.get(row.key);
+    const open = m.open.has(row.key);
+    const did = 'ms-d-' + row.key;
+    return html`<div key=${row.key} class=${'ms-row' + (on ? ' on' : '') + (locked ? ' locked' : '') + (locked && !on ? ' faded' : '')}>
+      <label class="ms-opt" title=${row.detail || undefined}>
+        <input type="checkbox" checked=${on} disabled=${locked}
+          onChange=${(e) => { if (sent.current) return; m.checks.set(row.key, e.target.checked); redraw(); }} />
+        <span class="ms-box" aria-hidden="true"></span>
+        <span class="ms-title">${row.title}</span>
+      </label>
+      ${row.detail && html`<button type="button" class="ms-info" aria-expanded=${open ? 'true' : 'false'} aria-controls=${did}
+        aria-label=${open ? L.hide(row.title) : L.show(row.title)} title=${open ? undefined : row.detail}
+        onClick=${() => { if (open) m.open.delete(row.key); else m.open.add(row.key); redraw(); }}>${open ? ICON.infoOpen() : ICON.info()}</button>`}
+      ${row.detail && open && html`<p class="ms-detail" id=${did}>${row.detail}</p>`}
+    </div>`;
+  };
+
+  const groupBlock = (g) => {
+    const shut = !!m.shut.get(g.key);
+    const n = g.rows.filter((r) => m.checks.get(r.key)).length;
+    const all = n === g.rows.length;
+    const lid = 'ms-g-' + g.key;
+    return html`<section key=${g.key} class=${'ms-group' + (shut ? ' shut' : '')} aria-labelledby=${lid}>
+      <div class="ms-ghead">
+        <button type="button" class="ms-gtoggle" id=${lid} aria-expanded=${shut ? 'false' : 'true'}
+          onClick=${() => { m.shut.set(g.key, !shut); redraw(); }}>
+          <span class="ms-chev">${ICON.chev()}</span>
+          <span class="ms-gname">${g.name}</span>
+          <span class=${'ms-gcount' + (n ? ' some' : '')}><span class="long">${L.gLong(n, g.rows.length)}</span><span class="short">${n}/${g.rows.length}</span></span>
+        </button>
+        <button type="button" class=${'ms-gall' + (all ? ' all' : '')} disabled=${locked}
+          aria-label=${all ? L.none(g.name) : L.all(g.name)} title=${all ? L.none(g.name) : L.all(g.name)}
+          onClick=${() => { if (sent.current) return; g.rows.forEach((r) => m.checks.set(r.key, !all)); redraw(); }}>
+          ${all ? ICON.clearAll() : ICON.checkAll()}
+        </button>
+      </div>
+      <div class="ms-list" role="group" aria-labelledby=${lid}>${g.rows.map(optRow)}</div>
+    </section>`;
+  };
+
+  const total = locked
+    ? html`<div class="ms-total done" role="status">${ICON.done()}<span>${L.sent(answers)}</span></div>`
+    : html`<div class="ms-total" role="status"><span>${L.picked(ticked)}${L.of(p.rows.length)}${typed ? L.plusOther : ''}</span></div>`;
 
   return html`<div class="ms">
-    ${p.question && html`<p class="ms-question">${p.question}</p>`}
-    <div class="ms-status" role="status">${status}</div>
-    ${!locked && html`<div class="ms-hint">You can select multiple options; if none fit, write it in "Other".</div>`}
-    <div class="ms-list">
-      ${p.rows.map((row) => {
-        const on = !!m.checks.get(row.key);
-        return html`<label key=${row.key} class=${'ms-opt' + (on ? ' on' : '') + (locked ? ' locked' : '') + (locked && !on ? ' faded' : '')}>
-          <input type="checkbox" checked=${on} disabled=${locked}
-            onChange=${(e) => { if (sent.current) return; m.checks.set(row.key, e.target.checked); redraw(); }} />
-          <span class="ms-box" aria-hidden="true"></span>
-          <span class="ms-texts">
-            <span class="ms-title">${row.title}</span>
-            ${row.detail && html`<span class="ms-detail" title=${row.detail}>${row.detail}</span>`}
-          </span>
-        </label>`;
-      })}
+    <div class="ms-head">
+      ${p.question && html`<p class="ms-question">${p.question}</p>`}
+      ${total}
     </div>
-    <div class=${'ms-other' + (locked && m.faded ? ' faded' : '')}>
-      <div class=${'ms-other-label' + (locked && m.extra ? ' done' : '')}>${locked && m.extra ? '✓ Other' : 'Other'}</div>
-      <input type="text" placeholder="Other, write your own…" aria-label="Other, write your own" ref=${inputEl}
-        value=${locked ? m.shown : undefined} disabled=${locked} class=${locked && m.extra ? 'on' : ''}
-        onInput=${redraw}
-        onCompositionStart=${() => { composing.current = true; }}
-        onCompositionEnd=${() => {
-          // In some browsers compositionend arrives before the composing keydown; release one tick later
-          setTimeout(() => { composing.current = false; });
-        }}
-        onKeyDown=${(e) => {
-          // Enter used to confirm IME composition does not submit
-          if (composing.current || e.isComposing || e.keyCode === 229) return;
-          if (e.key !== 'Enter') return;
-          e.preventDefault();
-          submit();
-        }} />
+    <${Scroller}>
+      ${p.groups ? p.groups.map(groupBlock) : html`<div class="ms-list">${p.rows.map(optRow)}</div>`}
+    <//>
+    <div class=${'ms-foot' + (locked && m.faded ? ' faded' : '')}>
+      <div class=${'ms-other' + (locked && m.extra ? ' done' : '')}>
+        ${ICON.pen()}
+        <input type="text" placeholder=${L.other} aria-label=${L.otherLabel} ref=${inputEl}
+          value=${locked ? m.shown : undefined} disabled=${locked} class=${locked && m.extra ? 'on' : ''}
+          onInput=${redraw}
+          onCompositionStart=${() => { composing.current = true; }}
+          onCompositionEnd=${() => {
+            // In some browsers compositionend arrives before the composing keydown; release one tick later
+            setTimeout(() => { composing.current = false; });
+          }}
+          onKeyDown=${(e) => {
+            // Enter used to confirm IME composition does not submit
+            if (composing.current || e.isComposing || e.keyCode === 229) return;
+            if (e.key !== 'Enter') return;
+            e.preventDefault();
+            submit();
+          }} />
+      </div>
+      <${Button} class=${'ms-send' + (locked ? ' done' : '')} disabled=${!canSend} onClick=${submit}
+        aria-label=${locked ? L.submitted : L.submit} title=${locked ? L.submitted : L.submit}>
+        ${locked ? ICON.done() : ICON.send()}<span class="ms-send-word">${locked ? L.submitted : L.submit}</span>
+      <//>
     </div>
-    <${Button} class="ms-send" disabled=${!canSend} onClick=${submit}>${locked ? 'Submitted' : 'Submit'}<//>
   </div>`;
 }
 

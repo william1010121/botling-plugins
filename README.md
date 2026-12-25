@@ -13,7 +13,7 @@ Plugins page will read.
 | [`ccb-session-usage`](ccb-session-usage) | A usage bar above the composer for Claude, Codex and Antigravity sessions: context %, tokens and an API-equivalent cost estimate, subagents included; click for a detailed card. | MIT |
 | [`ccb-web-extractors`](ccb-web-extractors) | Scripts that read the conversation on a web AI's page (Gemini, ChatGPT, Claude, Grok) into text for the main bot. | MIT |
 | [`ccb-teams`](ccb-teams) | Two temporary teams the main bot can start: a research team (one-page report with sources) and a prototype team (a small working build). | MIT |
-| [`botling-components-basic`](botling-components-basic) | 17 generic cards for chats and the Board: commit log, git diff, GitHub CI, changelog, release progress, CPU / memory / disk usage, contribution board, engine skills, architecture diagram, multi-select, weather, web preview, script picture, component kit, versions summary. | MIT |
+| [`botling-components-basic`](botling-components-basic) | 22 generic cards for chats and the Board (list below). | MIT |
 
 ## License
 
@@ -31,7 +31,21 @@ the source, license, permissions and any MCP tools, and nothing happens until yo
 - **Soon:** the app's Plugins page gets an Explore tab that reads `index.json` and installs a plugin
   from its folder here, pinned to a reviewed commit.
 
+After installing or updating a component pack, quit Botling and open it again. Until then, an
+already open window may not have some of the new cards (the choice card falls back to the built-in one).
+
 A plugin needs the Botling version in its `engines.ccb` (all of these: 2.0 or later).
+
+### Cards in `botling-components-basic`
+
+- Asking you: `choices` (the choice card, with question groups of up to 5 questions), `multi-select`.
+- Git and project: `commit-log`, `git-diff`, `simple-diff`, `github-ci`, `changelog`, `release-progress`,
+  `contribution-board`, `versions-summary`, `architecture-topology`.
+- Machine: `cpu-load`, `cpu-snapshot`, `memory-usage-analysis`, `disk-usage-breakdown`, `engine-skills`.
+- Charts and pictures: `grouped-bar-errorbar`, `estimate-ranges`, `script-image-card`.
+- Other: `web-preview`, `weather-card`, `component-kit`.
+
+The `choices` card replaces the app's own choice card for the `<choices>` block; nothing else has to be set up.
 
 ### Cards that run a command
 
@@ -39,6 +53,10 @@ Some cards in `botling-components-basic` fill themselves from a script in its `s
 `Command:` lines name the script as `"$BOTLING_DATA_DIR/plugins/botling-components-basic/scripts/…"`;
 Botling sets `BOTLING_DATA_DIR` to its data folder, so the line works wherever the app keeps it. A
 card runs its command only after you press "Allow and run" on it.
+
+`disk-usage-breakdown`, `memory-usage-analysis` and `cpu-load` measure with macOS tools (on Linux only part
+of the data, or none, is filled in; a bot can send the data itself). `script-image-card`'s own command needs
+`zsh`, and its charting script needs `matplotlib` or `uv`.
 
 ## Layout
 

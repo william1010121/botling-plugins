@@ -1,0 +1,656 @@
+<meta name="ccb-kit" content="1">
+<style>
+  /* ccb-layout:start — copied from ccb-components/layout.css by scripts/sync-layout.py; edit there, not here */
+:root{--ccb-space:var(--ccb-density-space, 4px);--ccb-rad:var(--ccb-density-radius, 4px);--ccb-edge-y:calc(var(--ccb-space) * 1.5);--ccb-edge-x:calc(var(--ccb-space) * 3);--ccb-stroke:1px;--ccb-tap:44px;--ccb-line:var(--ccb-density-line, 1.4);--ccb-font-2xs:10px;--ccb-font-xs:11px;--ccb-font-sm:12px;--ccb-font-md:13px;--ccb-font-base:14px;--ccb-font-lg:16px;--ccb-font-xl:20px;--ccb-font-num:28px;--ccb-font-hero:40px;--ccb-gridline:1px;--ccb-bar:18px;--ccb-row-h:30px;--ccb-chart-h:132px;--ccb-plot-h:200px;--ccb-meter:5px;--ccb-dot:8px;--ccb-list-row:24px}
+html[data-surface="chat"]{--ccb-edge-x:0px}
+/* ccb-layout:end */
+  html[data-surface="board"], html[data-surface="board"] body, html[data-surface="board"] #app, html[data-fill] #app { height:100%; margin:0; }
+  .ch-card { --ccb-pad:calc(var(--ccb-space) * 3); }
+  .ccb-card.ch-card { padding-block:var(--ccb-edge-y); padding-inline:min(var(--ccb-edge-x), var(--ccb-pad)); }
+  html[data-surface="board"] .ch-card, html[data-fill] .ch-card { height:100%; box-sizing:border-box; }
+  .ch { display:flex; flex-direction:column; gap:calc(var(--ccb-space) * 2); width:100%; min-width:0; color:var(--text); }
+  .ch > * { flex:none; min-width:0; }
+
+  /* One option: the button, and its note button laid over the right edge (siblings, not nested). */
+  .ch-row { position:relative; }
+  .ch-opt {
+    display:flex; flex-direction:column; align-items:flex-start; justify-content:center; gap:var(--ccb-space);
+    position:relative; width:100%; min-height:calc(var(--ccb-tap) + var(--ccb-space)); padding:calc(var(--ccb-space) * 2.5) calc(var(--ccb-tap) + var(--ccb-space)) calc(var(--ccb-space) * 2.5) calc(var(--ccb-space) * 3.5); /* right: room for the 44px note button */ box-sizing:border-box;
+    border-radius:calc(var(--ccb-rad) * 1.5); border:var(--ccb-stroke) solid var(--border); background:var(--raised);
+    color:var(--text); font:inherit; font-size:var(--ccb-font-base); text-align:left; cursor:pointer;
+    transition:background .15s, border-color .15s, transform .08s;
+  }
+  .ch-opt:hover:not(:disabled) { background:var(--hover); }
+  .ch-opt:active:not(:disabled) { transform:scale(.995); }
+  .ch-opt:focus-visible, .ch-sum:focus-visible, .ch-cbtn:focus-visible, .ccb-button.ch-skip:focus-visible, .ccb-button.ch-send:focus-visible { outline:calc(var(--ccb-stroke) * 2) solid var(--blue); outline-offset:calc(var(--ccb-stroke) * 2); }
+  .ch-opt.recommended { border-color:color-mix(in srgb, var(--orange) 45%, var(--border)); }
+  .ch-opt.selected, .ch-opt.picked { border-color:var(--blue); background:var(--selected); }
+  .ch-opt.faded { opacity:.4; }
+  .ch-opt:disabled { cursor:default; color:var(--text); }
+  .ch-opt.picked { padding-right:calc(var(--ccb-space) * 3.5 + calc(var(--ccb-space) * 5.5)); }
+  .ch-opt.ro { padding-right:calc(var(--ccb-space) * 3.5); }
+  .ch-opt.ro.picked { padding-right:calc(var(--ccb-space) * 3.5 + calc(var(--ccb-space) * 5.5)); }
+  .ch-label { overflow-wrap:anywhere; max-width:100%; }
+  .ch-detail { font-size:var(--ccb-font-sm); line-height:var(--ccb-line); color:var(--muted); overflow-wrap:anywhere; max-width:100%; }
+  .recommended .ch-detail { color:var(--orange-text); }
+  .ch-check { position:absolute; top:calc(var(--ccb-space) * 2.5); right:calc(var(--ccb-space) * 3.5); color:var(--blue); font-weight:600; }
+
+  .ch-cbtn {
+    position:absolute; top:50%; right:calc(var(--ccb-space) * 0.5); transform:translateY(-50%);
+    width:var(--ccb-tap); height:var(--ccb-tap); padding:0; border:0; border-radius:calc(var(--ccb-rad) * 1.25); background:none; color:inherit;
+    display:flex; align-items:center; justify-content:center; cursor:pointer; font:inherit;
+  }
+  .ch-cico {
+    position:relative; width:calc(var(--ccb-space) * 6); height:calc(var(--ccb-space) * 6); border-radius:calc(var(--ccb-rad) * .75); font-size:var(--ccb-font-lg); line-height:1;
+    display:flex; align-items:center; justify-content:center; opacity:.3; transition:opacity .15s, background .15s;
+  }
+  .ch-row:hover .ch-cico, .ch-row.selected .ch-cico, .ch-cbtn:focus-visible .ch-cico, .ch-cico.on, .ch-cico.has { opacity:.9; }
+  .ch-cico.on { background:color-mix(in srgb, var(--blue) 25%, transparent); }
+  .ch-cico.has::after { content:''; position:absolute; top:0; right:0; width:calc(var(--ccb-dot) * 0.875); height:calc(var(--ccb-dot) * 0.875); border-radius:50%; background:var(--blue); }
+
+  .ch-note, .ch-ronote { margin:calc(var(--ccb-space) * 1.5) 0 calc(var(--ccb-space) * .5) calc(var(--ccb-space) * 5); border-radius:calc(var(--ccb-rad) * 1.25); border-left:calc(var(--ccb-stroke) * 3) solid var(--blue); background:var(--ground); color:var(--text); }
+  .ch-note {
+    display:none; box-sizing:border-box; width:calc(100% - var(--ccb-space) * 5); min-height:var(--ccb-tap); padding:calc(var(--ccb-space) * 2.5) calc(var(--ccb-space) * 3.5);
+    border-top:var(--ccb-stroke) solid var(--border); border-right:var(--ccb-stroke) solid var(--border); border-bottom:var(--ccb-stroke) solid var(--border);
+    font:inherit; font-size:var(--ccb-font-lg);
+  }
+  .ch-note.show { display:block; }
+  .ch-note::placeholder { color:var(--muted); }
+  .ch-note:focus { outline:none; border-top-color:var(--blue); border-right-color:var(--blue); border-bottom-color:var(--blue); background:var(--selected); }
+  .ch-ronote { box-sizing:border-box; padding:calc(var(--ccb-space) * 2) calc(var(--ccb-space) * 3.5); font-size:var(--ccb-font-base); line-height:var(--ccb-line); overflow-wrap:anywhere; }
+
+  /* Option area: past about six rows it scrolls inside itself, so Other, Skip and Next/Submit stay in view below it.
+     The padding (undone by the margin) keeps focus rings and the selected glow from being clipped; at the sides it is
+     no more than the card's own --ccb-edge-x (0 in the chat), so it never reaches past the frame. */
+  .ch-scroll {
+    max-height:calc(var(--ccb-space) * 108); /* about six full-width rows with a detail line */ overflow-y:auto; overscroll-behavior:contain; scroll-padding-block:calc(var(--ccb-space) * 6);
+    --ch-bleed:min(var(--ccb-edge-x), calc(var(--ccb-space) * .75)); padding:calc(var(--ccb-space) * .75) var(--ch-bleed); margin:calc(var(--ccb-space) * -.75) calc(var(--ch-bleed) * -1);
+    scrollbar-width:thin; scrollbar-color:color-mix(in srgb, var(--muted) 45%, transparent) transparent;
+  }
+  .ch-scroll::-webkit-scrollbar { width:calc(var(--ccb-space) * 1.5); }
+  .ch-scroll::-webkit-scrollbar-thumb { border-radius:calc(var(--ccb-rad) * .75); background:color-mix(in srgb, var(--muted) 45%, transparent); }
+  .ch-scroll::-webkit-scrollbar-track { background:transparent; }
+  /* A soft fade on the edge that has more options past it. */
+  .ch-scroll.more-below { -webkit-mask-image:linear-gradient(to bottom, #000 calc(100% - var(--ccb-space) * 8), transparent); mask-image:linear-gradient(to bottom, #000 calc(100% - var(--ccb-space) * 8), transparent); }
+  .ch-scroll.more-above { -webkit-mask-image:linear-gradient(to top, #000 calc(100% - var(--ccb-space) * 8), transparent); mask-image:linear-gradient(to top, #000 calc(100% - var(--ccb-space) * 8), transparent); }
+  .ch-scroll.more-above.more-below { -webkit-mask-image:linear-gradient(to bottom, transparent, #000 calc(var(--ccb-space) * 8), #000 calc(100% - var(--ccb-space) * 8), transparent); mask-image:linear-gradient(to bottom, transparent, #000 calc(var(--ccb-space) * 8), #000 calc(100% - var(--ccb-space) * 8), transparent); }
+  /* Fixed height (a Board tile, a pin the user sized): the option area takes what is left and scrolls in it. */
+  html[data-fill] .ch-card .ch { flex:1 1 auto; min-height:0; }
+  html[data-fill] .ch > .ch-scroll, html[data-fill] .ch > .gq, html[data-fill] .gq > .ch-scroll { flex:0 1 auto; min-height:calc(var(--ccb-space) * 18); }
+  html[data-fill] .ch > .gq { min-height:0; }
+  .ch-list { display:flex; flex-direction:column; gap:calc(var(--ccb-space) * 2); }
+  /* More than 6 options: compact card grid */
+  .ch-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(calc(var(--ccb-space) * 40), 1fr)); gap:calc(var(--ccb-space) * 2); }
+  .ch-grid > div { display:contents; }
+  .ch-grid .ch-row { height:100%; }
+  .ch-grid .ch-opt, .ch-grid .ch-opt.gopt, .ch-grid .ch-opt.gopt.wn, .ch-grid .ch-opt.ro, .ch-grid .ch-opt.picked, .ch-grid .ch-opt.ro.picked {
+    height:100%; min-height:calc(var(--ccb-space) * 16); padding:calc(var(--ccb-space) * 2.5) calc(var(--ccb-space) * 1.5 + calc(var(--ccb-space) * 6)) calc(var(--ccb-space) * 2.5) calc(var(--ccb-space) * 3); border-radius:calc(var(--ccb-rad) * 1.25); font-size:var(--ccb-font-md); line-height:calc(var(--ccb-line) * .964); justify-content:flex-start; gap:var(--ccb-space);
+  }
+  .ch-grid .ch-opt.selected, .ch-grid .ch-opt.picked { box-shadow:0 0 0 1px var(--blue) inset; }
+  .ch-grid .ch-opt.selected .ch-label::before, .ch-grid .ch-opt.picked .ch-label::before { content:'✓ '; color:var(--blue); font-weight:700; }
+  .ch-grid .ch-opt.gopt.selected .ch-label::before, .ch-grid .ch-opt.gopt.picked .ch-label::before { content:none; }
+  .ch-grid .ch-detail { font-size:var(--ccb-font-xs); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .ch-grid .ch-check { display:none; }
+  .ch-grid .ch-cbtn { top:0; right:0; transform:none; width:var(--ccb-tap); height:var(--ccb-tap); align-items:flex-start; justify-content:flex-end; padding:calc(var(--ccb-space) * 1.5) calc(var(--ccb-space) * 1.5) 0 0; box-sizing:border-box; }
+  .ch-grid .ch-cico { width:calc(var(--ccb-space) * 5); height:calc(var(--ccb-space) * 5); font-size:var(--ccb-font-md); }
+  .ch-grid .gq-box { top:calc(var(--ccb-space) * 2.5 - 1px); right:auto; left:calc(var(--ccb-space) * 2.5); width:calc(var(--ccb-space) * 4); height:calc(var(--ccb-space) * 4); font-size:var(--ccb-font-xs); }
+  .ch-grid .gq-box.wn { right:auto; }
+  .ch-grid .ch-opt.gopt, .ch-grid .ch-opt.gopt.wn { padding-left:calc(var(--ccb-space) * 4.5 + calc(var(--ccb-space) * 4)); }
+  .ch-grid .ch-note, .ch-grid .ch-ronote { grid-column:1 / -1; margin-left:0; width:100%; }
+  .ch-other { display:flex; flex-wrap:wrap; gap:0 calc(var(--ccb-space) * 2); align-items:center; width:100%; box-sizing:border-box; }
+  .ch-other input {
+    flex:1 1 calc(var(--ccb-space) * 30); width:0; min-width:0; min-height:calc(var(--ccb-tap) + var(--ccb-space)); padding:calc(var(--ccb-space) * 2.5) calc(var(--ccb-space) * 3.5); box-sizing:border-box;
+    border-radius:calc(var(--ccb-rad) * 1.5); border:var(--ccb-stroke) solid var(--border); background:var(--raised);
+    color:var(--text); font:inherit; font-size:var(--ccb-font-lg); /* below 16px, iOS Safari auto-zooms the page on focus */
+  }
+  .ch-other input::placeholder { color:var(--muted); }
+  .ch-other input:focus { outline:none; border-color:var(--blue); background:var(--selected); }
+  .ch-other input:disabled { cursor:default; color:var(--text); }
+  .ch-other.selected input, .ch-other.picked input { border-color:var(--blue); background:var(--selected); }
+  .ch-other.faded { opacity:.4; }
+  .ccb-button.ch-skip { flex:none; min-height:var(--ccb-tap); min-width:var(--ccb-tap); padding:0 calc(var(--ccb-space) * 2.5); border-color:transparent; background:none; color:var(--muted); font-size:var(--ccb-font-md); }
+  .ccb-button.ch-skip:hover:not(:disabled) { color:var(--text); text-decoration:underline; background:none; }
+
+  .ch-sum {
+    display:block; width:100%; min-height:var(--ccb-tap); padding:calc(var(--ccb-space) * 2.5) calc(var(--ccb-space) * 3.5); box-sizing:border-box;
+    border-radius:calc(var(--ccb-rad) * 1.5); border:var(--ccb-stroke) solid var(--border); background:var(--raised);
+    color:var(--text); font:inherit; font-size:var(--ccb-font-base); line-height:var(--ccb-line); text-align:left; cursor:pointer;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; transition:background .15s, border-color .15s;
+  }
+  .ch-sum:hover { background:var(--hover); }
+  .ch-sum.skipped { color:var(--muted); }
+  .ch-sum[aria-expanded="true"] { border-color:var(--blue); }
+
+  /* Sticks to the bottom of a scrolling tile, so Submit stays reachable while the options scroll. */
+  .ccb-button.ch-send {
+    position:sticky; bottom:0; width:100%; min-height:calc(var(--ccb-tap) + var(--ccb-space)); margin-top:var(--ccb-space); padding:0 calc(var(--ccb-space) * 4); box-sizing:border-box;
+    border-radius:calc(var(--ccb-rad) * 1.5); border:var(--ccb-stroke) solid var(--blue); background:var(--selected); color:var(--text); font-size:var(--ccb-font-base);
+  }
+  .ccb-button.ch-send:hover:not(:disabled) { background:color-mix(in srgb, var(--blue) 30%, var(--selected)); }
+  /* Not faded by opacity: it sticks over scrolling options, so it stays solid. */
+  .ccb-button.ch-send:disabled { opacity:1; cursor:default; color:var(--muted); background:var(--raised); border-color:var(--border); }
+
+  /* Status line: only where the list is cut off (a short or one-cell tile), saying what is picked. */
+  .ch-status { display:none; font-size:var(--ccb-font-sm); color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .ch-status b { color:var(--text); font-weight:600; }
+  @container ccb (max-height: 239px) { .ch-status { display:block; } }
+  @container ccb (max-width: 239px) {
+    .ch-status { display:block; }
+    .ch-detail { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  }
+
+  /* Question groups */
+  .gq { display:flex; flex-direction:column; gap:calc(var(--ccb-space) * 2); }
+  .gq + .gq { margin-top:calc(var(--ccb-space) * 2.5); }
+  .gq-title { font-size:calc((var(--ccb-font-base) + var(--ccb-font-lg)) / 2); font-weight:600; line-height:var(--ccb-line); overflow-wrap:anywhere; }
+  .gq-hint { font-size:var(--ccb-font-sm); color:var(--muted); font-weight:400; margin-left:calc(var(--ccb-space) * 1.5); }
+  .gq-box { position:absolute; top:calc(var(--ccb-space) + calc(var(--ccb-space) * 2)); right:calc(var(--ccb-space) * 3.5); width:calc(var(--ccb-space) * 5); height:calc(var(--ccb-space) * 5); box-sizing:border-box; border-radius:calc(var(--ccb-rad) * .75); border:calc(var(--ccb-stroke) * 1.5) solid var(--muted); display:flex; align-items:center; justify-content:center; font-size:var(--ccb-font-md); line-height:1; color:transparent; }
+  .gq-box.radio { border-radius:50%; }
+  .ch-opt.selected .gq-box, .ch-opt.picked .gq-box { border-color:var(--blue); background:var(--blue); color:#fff; }
+  .ch-opt.gopt { padding-right:calc(var(--ccb-space) * 6 + calc(var(--ccb-space) * 5)); }
+  .ch-opt.gopt.wn { padding-right:calc(var(--ccb-space) * 5 + calc(var(--ccb-space) * 16)); }
+  .gq-box.wn { right:calc(var(--ccb-tap) + var(--ccb-space) * 2); }
+  .ch-row .ch-opt.selected ~ .ch-cbtn .ch-cico { opacity:.9; }
+  .ch-other.gother { flex-wrap:nowrap; }
+  .gq-skipped { font-size:var(--ccb-font-sm); color:var(--muted); }
+  .gq-done { opacity:.45; }
+  .gq-prog { display:flex; align-items:center; gap:calc(var(--ccb-space) * 2.5); font-size:var(--ccb-font-sm); color:var(--muted); }
+  .gq-count { font-variant-numeric:tabular-nums; color:var(--text); font-weight:600; }
+  .gq-dots { display:flex; flex:1; gap:var(--ccb-space); }
+  .gq-dots i { flex:1; max-width:calc(var(--ccb-space) * 12); height:calc(var(--ccb-meter) * 0.8); border-radius:calc(var(--ccb-rad) * .25); background:var(--border); }
+  .gq-dots i.done { background:color-mix(in srgb, var(--blue) 55%, var(--border)); }
+  .gq-dots i.cur { background:var(--blue); }
+  .gq-nav { display:flex; gap:calc(var(--ccb-space) * 2); align-items:center; position:sticky; bottom:0; }
+  .gq-nav .ch-send { flex:1; width:auto; margin-top:0; }
+  .ccb-button.gq-back { flex:none; min-height:calc(var(--ccb-tap) + var(--ccb-space)); padding:0 calc(var(--ccb-space) * 3.5); border-radius:calc(var(--ccb-rad) * 1.5); font-size:var(--ccb-font-base); }
+
+  /* ---- Apple restyle: one inset group of rows, a large question title, a filled primary button ---- */
+  .ch { gap:calc(var(--ccb-space) * 3.5); }
+  .ch-list { gap:0; border-radius:calc(var(--ccb-rad) * 3); background:color-mix(in srgb, var(--text) 6%, transparent); overflow:hidden; }
+  .ch-list > div { position:relative; }
+  .ch-list > div + div::before { content:''; position:absolute; top:0; left:calc(var(--ccb-space) * 4); right:0; height:var(--ccb-stroke); background:var(--border); z-index:1; }
+  .ch-opt { border:0; border-radius:0; background:none; min-height:calc(var(--ccb-tap) + var(--ccb-space) * 6); padding:calc(var(--ccb-space) * 3) calc(var(--ccb-tap) + var(--ccb-space)) calc(var(--ccb-space) * 3) calc(var(--ccb-space) * 4); font-size:calc((var(--ccb-font-base) + var(--ccb-font-lg)) / 2); font-weight:500; gap:calc(var(--ccb-space) * 0.5); }
+  .ch-opt:hover:not(:disabled) { background:color-mix(in srgb, var(--text) 5%, transparent); }
+  .ch-opt.recommended, .ch-opt.selected, .ch-opt.picked { border:0; }
+  .ch-opt.selected, .ch-opt.picked { background:color-mix(in srgb, var(--blue) 13%, transparent); font-weight:600; }
+  .ch-opt.selected:hover:not(:disabled) { background:color-mix(in srgb, var(--blue) 17%, transparent); }
+  .ch-detail { font-size:var(--ccb-font-md); font-weight:400; }
+  .ch-opt.gopt.wn { padding-right:calc(var(--ccb-tap) + var(--ccb-space) * 9); }
+  .gq-box { width:calc(var(--ccb-space) * 5.5); height:calc(var(--ccb-space) * 5.5); top:50%; transform:translateY(-50%); border:calc(var(--ccb-stroke) * 1.5) solid color-mix(in srgb, var(--text) 32%, transparent); }
+  .gq-box.wn { right:calc(var(--ccb-tap) + var(--ccb-space) * 1.5); }
+  .ch-opt.selected .gq-box, .ch-opt.picked .gq-box { border-color:var(--blue); background:var(--blue); color:#fff; }
+  .ch-cico { width:calc(var(--ccb-space) * 6); height:calc(var(--ccb-space) * 6); padding:calc(var(--ccb-space) * 0.5); color:var(--muted); opacity:.75; }
+  .ch-row:hover .ch-cico, .ch-row.selected .ch-cico { opacity:1; }
+  .ch-cico.on { color:var(--blue); background:none; }
+  .ch-note, .ch-ronote { margin:0 calc(var(--ccb-space) * 4) calc(var(--ccb-space) * 3); width:calc(100% - var(--ccb-space) * 8); border:0; border-radius:calc(var(--ccb-rad) * 2); background:color-mix(in srgb, var(--text) 7%, transparent); }
+  .ch-note { font-size:var(--ccb-font-base); border:0; } .ch-note:focus { background:color-mix(in srgb, var(--blue) 12%, transparent); outline:calc(var(--ccb-stroke) * 2) solid var(--blue); outline-offset:calc(var(--ccb-stroke) * -2); }
+  .ch-other { flex-wrap:nowrap; gap:calc(var(--ccb-space) * 1); }
+  .ch-other input { border:0; border-radius:calc(var(--ccb-rad) * 3); background:color-mix(in srgb, var(--text) 6%, transparent); min-height:calc(var(--ccb-tap) + var(--ccb-space) * 4); padding:0 calc(var(--ccb-space) * 4); font-size:calc((var(--ccb-font-base) + var(--ccb-font-lg)) / 2); }
+  .ch-other input:focus { background:color-mix(in srgb, var(--blue) 12%, transparent); outline:calc(var(--ccb-stroke) * 2) solid var(--blue); outline-offset:calc(var(--ccb-stroke) * -2); }
+  .ch-other.selected input, .ch-other.picked input { background:color-mix(in srgb, var(--blue) 13%, transparent); }
+  .ccb-button.ch-skip { color:var(--blue); font-size:var(--ccb-font-base); font-weight:500; padding:0 calc(var(--ccb-space) * 3); }
+  .ccb-button.ch-skip:hover:not(:disabled) { color:var(--blue); text-decoration:none; opacity:.7; }
+  .ccb-button.ch-send { min-height:calc(var(--ccb-tap) + var(--ccb-space) * 4); border:0; border-radius:calc(var(--ccb-rad) * 3); background:var(--blue); color:#fff; font-size:var(--ccb-font-lg); font-weight:600; }
+  .ccb-button.ch-send:hover:not(:disabled) { background:color-mix(in srgb, var(--blue) 88%, #fff); }
+  .ccb-button.ch-send:disabled { background:color-mix(in srgb, var(--text) 9%, transparent); border:0; color:var(--muted); opacity:1; }
+  .ccb-button.gq-back { color:var(--blue); background:none; border:0; font-size:var(--ccb-font-base); font-weight:500; min-height:calc(var(--ccb-tap) + var(--ccb-space) * 4); }
+  .ch-sum { border:0; border-radius:calc(var(--ccb-rad) * 3); background:color-mix(in srgb, var(--text) 6%, transparent); }
+  .gq { gap:calc(var(--ccb-space) * 3); }
+  .gq-title { font-size:var(--ccb-font-xl); font-weight:700; letter-spacing:-.02em; line-height:calc(var(--ccb-line) * .9); }
+  .gq-hint { display:block; margin:calc(var(--ccb-space) * 1) 0 0; font-size:var(--ccb-font-md); font-weight:400; letter-spacing:0; }
+  .gq-prog { gap:calc(var(--ccb-space) * 3); font-size:var(--ccb-font-sm); }
+  .gq-dots { gap:calc(var(--ccb-space) * 1); }
+  .gq-dots i { max-width:none; height:calc(var(--ccb-meter) * 0.8); border-radius:calc(var(--ccb-rad) * 100); background:color-mix(in srgb, var(--text) 13%, transparent); }
+  .gq-dots i.done { background:color-mix(in srgb, var(--blue) 50%, transparent); }
+  /* More than 6 options (the compact grid): each card is its own filled, rounded tile in the same grouped look. */
+  .ch-grid .ch-opt, .ch-grid .ch-opt.gopt, .ch-grid .ch-opt.gopt.wn, .ch-grid .ch-opt.ro, .ch-grid .ch-opt.picked, .ch-grid .ch-opt.ro.picked {
+    border-radius:calc(var(--ccb-rad) * 3); background:color-mix(in srgb, var(--text) 6%, transparent); font-size:var(--ccb-font-base); font-weight:500;
+    min-height:calc(var(--ccb-space) * 17); padding-top:calc(var(--ccb-space) * 3); padding-bottom:calc(var(--ccb-space) * 3);
+  }
+  .ch-grid .ch-opt:hover:not(:disabled) { background:color-mix(in srgb, var(--text) 10%, transparent); }
+  .ch-grid .ch-opt.selected, .ch-grid .ch-opt.picked { background:color-mix(in srgb, var(--blue) 15%, transparent); box-shadow:0 0 0 calc(var(--ccb-stroke) * 1.5) var(--blue) inset; font-weight:600; }
+  .ch-grid .ch-opt.selected:hover:not(:disabled) { background:color-mix(in srgb, var(--blue) 19%, transparent); }
+  .ch-grid .ch-detail { font-size:var(--ccb-font-sm); }
+  .ch-grid .gq-box { transform:none; top:calc(var(--ccb-space) * 3); width:calc(var(--ccb-space) * 4.5); height:calc(var(--ccb-space) * 4.5); }
+  .ch-grid .ch-cico { width:calc(var(--ccb-space) * 5.5); height:calc(var(--ccb-space) * 5.5); }
+  .ch-grid .ch-note, .ch-grid .ch-ronote { margin:0; width:100%; }
+</style>
+<div id="app" data-ccb-questions></div>
+<script>
+const { html, render, useState, useEffect, useLayoutEffect, useMemo, useRef, Card, Button } = ccb.kit;
+
+const SKIP = '(Skipped)';
+const NOTE_ICON = html`<svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-6l-4.5 3.5V17H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/></svg>`;
+const GRID_MIN = 6; // more options than this: compact card grid
+const str = (v) => (v == null ? '' : String(v));
+
+// The answer goes out the way the old frame sent it (deck.answer), through ccb.answer when deck is not there.
+function send(value) {
+  if (window.deck && typeof window.deck.answer === 'function') window.deck.answer(value);
+  else if (window.ccb && typeof window.ccb.answer === 'function') window.ccb.answer(value);
+}
+
+// A floating pin (botling.board float.ts) is as tall as its content and scrolls past its most, outside this frame, so
+// innerHeight and ccb.size.px.height are only this card's own height. Its cells are what tells its room: float.ts gives
+// w = round(width / 140) and h = round(room under its header / 140) (cellPx 140). A pin opened above the input box is
+// told the chat size (2x2) at its full width instead, so w matching the width is what marks a floating one. Returns the
+// px the whole card may be (the low end of what h stands for, so Submit is never past the bottom), else null.
+const FLOAT_CELL = 140;
+function floatRoom() {
+  if (document.documentElement.hasAttribute('data-fill') || ccb.surface !== 'pinned') return null;
+  const s = ccb.size;
+  if (!s || !s.px || !(s.w > 0) || !(s.h > 0)) return null;
+  const cols = Math.min(4, Math.max(1, Math.round((s.px.width + 2) / FLOAT_CELL)));
+  return cols === s.w ? (s.h - 0.5) * FLOAT_CELL : null;
+}
+
+// The option area: scrolls inside itself past about six rows (CSS caps its height). In a floating pin it is capped lower,
+// so the whole card (with Other, Skip and Next / Submit below it) fits the pin without the pin itself scrolling. It fades
+// the edge that has more past it and, when drawn, brings the picked option into view (an answered card, or "← Back" to an
+// answered question). Only this box's scrollTop moves, never the page or the chat around the frame.
+function Scroller({ children }) {
+  const box = useRef(null);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return undefined;
+    const fit = () => {
+      const room = floatRoom();
+      // An answered group expanded shows every question's options at once: those keep the plain cap.
+      if (room === null || document.querySelectorAll('.ch-scroll').length > 1) { el.style.maxHeight = ''; return; }
+      const rest = document.documentElement.getBoundingClientRect().height - el.getBoundingClientRect().height;
+      const cap = Math.max(96, Math.floor(room - rest)); // at least about a row and a half
+      el.style.maxHeight = 'min(' + cap + 'px, calc(var(--ccb-space, 4px) * 108))';
+    };
+    const edges = () => {
+      const more = el.scrollHeight - el.clientHeight > 1;
+      el.classList.toggle('more-above', more && el.scrollTop > 1);
+      el.classList.toggle('more-below', more && el.scrollTop + el.clientHeight < el.scrollHeight - 1);
+    };
+    fit();
+    const on = el.querySelector('.ch-opt.selected, .ch-opt.picked');
+    if (on && el.scrollHeight > el.clientHeight) {
+      const b = el.getBoundingClientRect(), r = on.getBoundingClientRect(), gap = parseFloat(getComputedStyle(el).scrollPaddingTop) || 0;
+      if (r.bottom > b.bottom) el.scrollTop += Math.min(r.bottom - b.bottom + gap, r.top - b.top - gap);
+    }
+    edges();
+    el.addEventListener('scroll', edges, { passive: true });
+    // The rest of the card changes height too (a note box opens, the window narrows): fit again, then the fades.
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { fit(); edges(); }) : null;
+    if (ro) { ro.observe(el); if (el.firstElementChild) ro.observe(el.firstElementChild); ro.observe(document.documentElement); }
+    const offSize = typeof ccb.onSize === 'function' ? ccb.onSize(() => { fit(); edges(); }) : null;
+    return () => { el.removeEventListener('scroll', edges); if (ro) ro.disconnect(); if (typeof offSize === 'function') offSize(); };
+  }, []);
+  return html`<div class="ch-scroll" ref=${box}>${children}</div>`;
+}
+
+// Same reading as before: options keep their own index (a skipped "Other" leaves a gap, so answers stay numbered
+// as the bot wrote them); chosen/answer not null means answered.
+function prepare(raw) {
+  const d = (raw && typeof raw === 'object') ? raw : {};
+  const opts = (Array.isArray(d.options) ? d.options : []).map((o, index) => (o && typeof o === 'object')
+    ? { index: index, label: str(o.label), detail: o.detail ? str(o.detail) : '', recommended: !!o.recommended }
+    : null);
+  // "Other" is always appended by the component; one written in options by the bot is skipped to avoid duplicates
+  const rows = opts.filter((o) => o && o.label !== 'Other');
+  const result = d.chosen != null ? { kind: 'option', index: d.chosen, note: '' }
+    : d.answer != null ? (d.answer === SKIP ? { kind: 'skip' } : { kind: 'text', text: str(d.answer) })
+    : null;
+  return { opts: opts, rows: rows, result: result, sig: JSON.stringify(d.options) };
+}
+
+const sideText = (row) => (row.recommended ? (row.detail ? 'Suggested · ' + row.detail : 'Suggested') : row.detail);
+
+function summaryText(p, result) {
+  if (result.kind === 'skip') return 'Skipped';
+  if (result.kind === 'text') return '✓ ' + result.text;
+  const o = p.opts[result.index];
+  return '✓ ' + (o ? o.label : '') + (result.note ? ' (Note: ' + result.note + ')' : '');
+}
+
+// Answered and expanded: the same card, read-only (nothing to press, no Skip, no Submit).
+function ReadOnly({ p, result }) {
+  const picked = result.kind === 'option' ? result.index : null;
+  const pickedText = result.kind === 'text';
+  return html`<div class="ch">
+    <${Scroller}><div class=${p.rows.length > GRID_MIN ? 'ch-grid' : 'ch-list'}>
+    ${p.rows.map((row) => {
+      const isPicked = picked === row.index;
+      const side = sideText(row);
+      return html`<div key=${row.index}>
+        <button type="button" disabled aria-disabled="true" tabindex="-1" class=${'ch-opt ro' + (isPicked ? ' picked' : ' faded')}>
+          <span class="ch-label">${row.label}</span>
+          ${isPicked ? html`<span class="ch-check" aria-hidden="true">✓</span>` : side && html`<span class="ch-detail">${side}</span>`}
+        </button>
+        ${isPicked && result.note && html`<div class="ch-ronote">${'Note: ' + result.note}</div>`}
+      </div>`;
+    })}
+    </div><//>
+    <div class=${'ch-other' + (pickedText ? ' picked' : ' faded')}>
+      <input type="text" disabled placeholder="Other, write your own…" aria-label="Other, write your own" value=${pickedText ? result.text : ''} />
+    </div>
+  </div>`;
+}
+
+// Unanswered: pick first, then press "Submit answer" to actually send. The pick (sel: an option's index or 'other'),
+// which notes are open and the typed text live here and are read when sending, as the old frame read its inputs.
+function Live({ p, onAnswer }) {
+  const m = useRef({ sel: null, open: {} }).current;
+  const [, setTick] = useState(0);
+  const redraw = () => setTick((t) => t + 1);
+  const noteEls = useRef({});
+  const cbtnEls = useRef({});
+  const inputEl = useRef(null);
+  const composing = useRef(false);
+  const focusNote = useRef(null);
+  const noteVal = (i) => (noteEls.current[i] ? noteEls.current[i].value : '');
+  const otherVal = () => (inputEl.current ? inputEl.current.value : '');
+
+  // After the draw that shows a note box, put the cursor in it.
+  useLayoutEffect(() => {
+    if (focusNote.current == null) return;
+    const el = noteEls.current[focusNote.current];
+    focusNote.current = null;
+    if (el) el.focus();
+  });
+
+  const clearOther = () => { if (inputEl.current) inputEl.current.value = ''; };
+  const choose = (i) => { m.sel = i; clearOther(); redraw(); };
+  const toggle = (i) => {
+    m.open[i] = (m.sel === i) ? !m.open[i] : true;
+    m.sel = i;
+    clearOther();
+    if (m.open[i]) focusNote.current = i;
+    redraw();
+  };
+  const submit = () => {
+    if (m.sel === null) return;
+    if (m.sel === 'other') {
+      const text = otherVal().trim();
+      if (!text) return;
+      onAnswer({ kind: 'text', text: text }, text);
+      return;
+    }
+    const row = p.opts[m.sel];
+    if (!row) return;
+    const note = noteVal(m.sel).trim();
+    // Without a note, send the option index; with a note, "Option text (Note: ...)"
+    onAnswer({ kind: 'option', index: m.sel, note: note }, note ? row.label + ' (Note: ' + note + ')' : m.sel);
+  };
+
+  const sendOff = m.sel === null || (m.sel === 'other' && !otherVal().trim());
+  const selRow = typeof m.sel === 'number' ? p.opts[m.sel] : null;
+
+  return html`<div class="ch">
+    <div class="ch-status" role="status">${m.sel === null
+      ? p.rows.length + (p.rows.length === 1 ? ' option' : ' options') + ' · pick one'
+      : html`Selected: <b>${m.sel === 'other' ? 'Other' : (selRow ? selRow.label : '')}</b>`}</div>
+    <${Scroller}><div class=${p.rows.length > GRID_MIN ? 'ch-grid' : 'ch-list'}>
+    ${p.rows.map((row) => {
+      const i = row.index;
+      const on = m.sel === i && !!m.open[i];
+      const has = !on && noteVal(i).trim() !== '';
+      const side = sideText(row);
+      return html`<div key=${i}>
+        <div class=${'ch-row' + (m.sel === i ? ' selected' : '')}>
+          <button type="button" aria-pressed=${m.sel === i ? 'true' : 'false'} class=${'ch-opt' + (row.recommended ? ' recommended' : '') + (m.sel === i ? ' selected' : '')} onClick=${() => choose(i)}>
+            <span class="ch-label">${row.label}</span>
+            ${side && html`<span class="ch-detail">${side}</span>`}
+          </button>
+          <button type="button" class="ch-cbtn" title="Add a note" aria-label="Add a note" aria-expanded=${on ? 'true' : 'false'}
+            ref=${(el) => { cbtnEls.current[i] = el; }} onClick=${(e) => { e.stopPropagation(); toggle(i); }}>
+            <span class=${'ch-cico' + (on ? ' on' : '') + (has ? ' has' : '')} aria-hidden="true">${NOTE_ICON}</span>
+          </button>
+        </div>
+        <input type="text" class=${'ch-note' + (on ? ' show' : '')} placeholder="Note (optional)" aria-label="Note"
+          ref=${(el) => { noteEls.current[i] = el; }}
+          onInput=${redraw}
+          onKeyDown=${(e) => {
+            // Enter in the note box does not submit (IME composition also uses Enter); only "Submit answer" does; Esc closes the note box
+            if (e.key === 'Enter') e.preventDefault();
+            else if (e.key === 'Escape') { m.open[i] = false; redraw(); if (cbtnEls.current[i]) cbtnEls.current[i].focus(); }
+          }} />
+      </div>`;
+    })}
+    </div><//>
+    <div class=${'ch-other' + (m.sel === 'other' ? ' selected' : '')}>
+      <input type="text" placeholder="Other, write your own…" aria-label="Other, write your own" ref=${inputEl}
+        onFocus=${() => { m.sel = 'other'; redraw(); }}
+        onInput=${() => { m.sel = 'other'; redraw(); }}
+        onCompositionStart=${() => { composing.current = true; }}
+        onCompositionEnd=${() => {
+          // In some browsers compositionend arrives before the composing keydown; release one tick later
+          setTimeout(() => { composing.current = false; });
+        }}
+        onKeyDown=${(e) => {
+          // Enter during IME composition must not submit: Safari's keydown right after composition ends has isComposing false and keyCode 229
+          if (composing.current || e.isComposing || e.keyCode === 229) return;
+          // Esc cancels: clear unsent text and leave the input
+          if (e.key === 'Escape') {
+            e.target.value = '';
+            if (m.sel === 'other') m.sel = null;
+            redraw();
+            e.target.blur();
+            return;
+          }
+          if (e.key !== 'Enter') return;
+          e.preventDefault();
+          submit();
+        }} />
+      <${Button} class="ch-skip" aria-label="Skip this question" onClick=${() => onAnswer({ kind: 'skip' }, SKIP)}>Skip<//>
+    </div>
+    <${Button} class="ch-send" disabled=${sendOff} onClick=${submit}>Submit answer<//>
+  </div>`;
+}
+
+// Remembers a send for the life of the frame: a data event that arrives before the app has written chosen/answer/picks
+// must not make the same card live again (same options only; different options are a new question).
+let answeredOnce = null;
+function Choices({ p }) {
+  const prior = (!p.result && answeredOnce && answeredOnce.sig === p.sig) ? answeredOnce.result : null;
+  const [result, setResult] = useState(p.result || prior);
+  const [expanded, setExpanded] = useState(false);
+  const sent = useRef(p.result !== null || !!prior);
+
+  // Answers once: a second press before the redraw sends nothing. The card collapses to one line.
+  const onAnswer = (next, value) => {
+    if (sent.current) return;
+    sent.current = true;
+    answeredOnce = { sig: p.sig, result: next };
+    setResult(next);
+    setExpanded(false);
+    send(value);
+  };
+
+  if (!result) return html`<${Live} p=${p} onAnswer=${onAnswer} />`;
+  const text = summaryText(p, result);
+  // After answering, one summary line; click to expand into the full read-only card, click again to collapse
+  return html`<div class="ch">
+    <button type="button" class=${'ch-sum' + (result.kind === 'skip' ? ' skipped' : '')} aria-expanded=${expanded ? 'true' : 'false'} title=${text}
+      onClick=${() => setExpanded((x) => !x)}>${text}</button>
+    ${expanded && html`<${ReadOnly} p=${p} result=${result} />`}
+  </div>`;
+}
+
+const readRaw = (d) => (d !== undefined ? d : (window.deck && window.deck.data !== undefined ? window.deck.data : ccb.data));
+
+// One count per data event (ccb.onData: also a re-sent identical value): the card starts over for each one, as the
+// old frame redraw did (pick, notes, typed text, open summary all cleared; answered or not comes from chosen/answer).
+// useData() is not used: it only redraws when the value changes, and ccb.onData must not be called next to it.
+function useDataEvents() {
+  const [s, setS] = useState(() => ({ raw: readRaw(undefined), n: 1 }));
+  useEffect(() => (ccb.onData ? ccb.onData((d) => setS((x) => {
+    const raw = readRaw(d);
+    const unanswered = (v) => !v || typeof v !== 'object' || (v.chosen == null && v.answer == null && v.picks == null);
+    // Identical content while nothing is answered: keep the half-typed draft
+    if (unanswered(raw) && unanswered(x.raw) && JSON.stringify(raw) === JSON.stringify(x.raw)) return x;
+    return { raw: raw, n: x.n + 1 };
+  })) : undefined), []);
+  return s;
+}
+
+// ---------- Question groups: every question in one card, one "Submit answers" ----------
+const gstr = (v) => (v == null ? '' : String(v));
+function prepareGroup(d) {
+  const qs = d.questions.slice(0, 5).map((q) => {
+    q = (q && typeof q === 'object') ? q : {};
+    return {
+      question: gstr(q.question), multiple: !!q.multiple,
+      options: (Array.isArray(q.options) ? q.options : []).map((o, index) => (o && typeof o === 'object')
+        ? { index: index, label: gstr(o.label), detail: o.detail ? gstr(o.detail) : '', recommended: !!o.recommended } : null).filter(Boolean),
+    };
+  });
+  const picks = Array.isArray(d.picks) ? d.picks : null;
+  return { qs: qs, picks: picks, sig: JSON.stringify(d.questions) };
+}
+const pickLabels = (q, pk) => (Array.isArray(pk.options) ? pk.options : []).map((i) => { const o = q.options.find((x) => x.index === i); return o ? o.label : ''; }).filter(Boolean);
+function groupSummary(g) {
+  return g.qs.map((q, k) => {
+    const pk = (g.picks[k] && typeof g.picks[k] === 'object') ? g.picks[k] : {};
+    if (pk.skipped) return 'Skipped';
+    const nt = (pk.notes && typeof pk.notes === 'object') ? pk.notes : {};
+    const parts = (Array.isArray(pk.options) ? pk.options : []).map((i) => { const o = q.options.find((x) => x.index === i); return o ? o.label + (gstr(nt[i]).trim() ? ' (Note: ' + gstr(nt[i]).trim() + ')' : '') : ''; }).filter(Boolean);
+    if (pk.other) parts.push('Other: ' + pk.other);
+    return parts.length ? parts.join('; ') : 'Skipped';
+  }).join(' · ');
+}
+
+function GroupQuestion({ q, k, ro, pk, st, setSt, onEnter }) {
+  const picked = (i) => (ro ? Array.isArray(pk.options) && pk.options.includes(i) : q.multiple ? st.ticks.includes(i) : st.sel === i);
+  const otherText = ro ? gstr(pk.other) : st.other;
+  const otherOn = ro ? !!pk.other : (st.sel === 'other' && st.other.trim() !== '');
+  const skipped = ro ? !!pk.skipped : st.skipped;
+  const notes = ro ? ((pk.notes && typeof pk.notes === 'object') ? pk.notes : {}) : st.notes;
+  const noteOf = (i) => gstr(notes[i]);
+  const setNote = (i, v) => setSt({ ...st, skipped: false, notes: { ...st.notes, [i]: v } });
+  const toggleNote = (i) => {
+    const opening = !st.open[i];
+    const next = { ...st, skipped: false, open: { ...st.open, [i]: opening } };
+    if (opening) { if (q.multiple) { if (!st.ticks.includes(i)) next.ticks = st.ticks.concat(i); } else { next.sel = i; next.other = ''; } }
+    setSt(next);
+    if (opening) setTimeout(() => { const el = noteEls.current[i]; if (el) el.focus(); }, 0);
+  };
+  const noteEls = useRef({});
+  const choose = (i) => {
+    if (q.multiple) setSt({ ...st, skipped: false, ticks: st.ticks.includes(i) ? st.ticks.filter((x) => x !== i) : st.ticks.concat(i) });
+    else { setSt({ ...st, skipped: false, sel: i, other: '' }); }
+  };
+  return html`<div class=${'gq' + (skipped ? ' gq-done' : '')}>
+    <div class="gq-title">${q.question}<span class="gq-hint">${q.multiple ? 'Select any' : 'Select one'}</span></div>
+    <${Scroller}><div class=${q.options.length > GRID_MIN ? 'ch-grid' : 'ch-list'}>
+    ${q.options.map((row) => {
+      const on = picked(row.index);
+      const side = sideText(row);
+      const i = row.index;
+      const isOpen = !ro && !!st.open[i] && on;
+      const has = !isOpen && on && noteOf(i).trim() !== '';
+      return html`<div key=${i}>
+        <div class="ch-row">
+          <button type="button" disabled=${ro} aria-pressed=${on ? 'true' : 'false'}
+            class=${'ch-opt gopt' + (ro ? '' : ' wn') + (row.recommended && !ro ? ' recommended' : '') + (on ? (ro ? ' picked' : ' selected') : '') + (ro && !on ? ' faded' : '')}
+            onClick=${() => choose(i)}>
+            <span class="ch-label">${row.label}</span>
+            ${side && html`<span class="ch-detail">${side}</span>`}
+            <span class=${'gq-box' + (q.multiple ? '' : ' radio') + (ro ? '' : ' wn')} aria-hidden="true">${on ? '✓' : ''}</span>
+          </button>
+          ${!ro && html`<button type="button" class="ch-cbtn" title="Add a note" aria-label="Add a note" aria-expanded=${isOpen ? 'true' : 'false'}
+            onClick=${(e) => { e.stopPropagation(); toggleNote(i); }}>
+            <span class=${'ch-cico' + (isOpen ? ' on' : '') + (has ? ' has' : '')} aria-hidden="true">${NOTE_ICON}</span>
+          </button>`}
+        </div>
+        ${!ro && html`<input type="text" class=${'ch-note' + (isOpen ? ' show' : '')} placeholder="Note (optional)" aria-label="Note" value=${noteOf(i)}
+          ref=${(el) => { noteEls.current[i] = el; }}
+          onInput=${(e) => setNote(i, e.target.value)}
+          onKeyDown=${(e) => {
+            if (e.key === 'Enter') e.preventDefault();
+            else if (e.key === 'Escape') setSt({ ...st, open: { ...st.open, [i]: false } });
+          }} />`}
+        ${ro && on && noteOf(i).trim() && html`<div class="ch-ronote">${'Note: ' + noteOf(i).trim()}</div>`}
+      </div>`;
+    })}
+    </div><//>
+    <div class=${'ch-other gother' + (otherOn ? (ro ? ' picked' : ' selected') : '') + (ro && !otherOn ? ' faded' : '')}>
+      <input type="text" placeholder="Other, write your own…" aria-label="Other, write your own" disabled=${ro} value=${otherText}
+        onInput=${(e) => {
+          const v = e.target.value;
+          if (q.multiple) setSt({ ...st, skipped: false, other: v });
+          else setSt({ ...st, skipped: false, other: v, sel: v.trim() ? 'other' : (st.sel === 'other' ? null : st.sel) });
+        }}
+        onKeyDown=${(e) => { if (e.key === 'Enter') { e.preventDefault(); if (e.isComposing || e.keyCode === 229) return; if (onEnter) onEnter(); } }} />
+      ${!ro && html`<${Button} class="ch-skip" aria-pressed=${skipped ? 'true' : 'false'} aria-label="Skip this question"
+        onClick=${() => { if (skipped) setSt({ ...(st.prev || st), prev: undefined, skipped: false }); else { setSt({ sel: null, ticks: [], other: '', skipped: true, notes: {}, open: {}, prev: st }); } }}>${skipped ? 'Skipped · undo' : 'Skip'}<//>`}
+    </div>
+  </div>`;
+}
+
+function Group({ g }) {
+  const [sts, setSts] = useState(() => g.qs.map(() => ({ sel: null, ticks: [], other: '', skipped: false, notes: {}, open: {} })));
+  const [expanded, setExpanded] = useState(false);
+  const [cur, setCur] = useState(0);
+  const prior = (g.picks === null && answeredOnce && answeredOnce.sig === g.sig) ? answeredOnce.result : null;
+  const sent = useRef(g.picks !== null || !!prior);
+  const [done, setDone] = useState(g.picks || prior);
+  const answeredQ = (q, s) => s.skipped || (q.multiple ? (s.ticks.length > 0 || s.other.trim() !== '') : (typeof s.sel === 'number' || (s.sel === 'other' && s.other.trim() !== '')));
+  const ready = g.qs.every((q, k) => answeredQ(q, sts[k]));
+  const left = g.qs.filter((q, k) => !answeredQ(q, sts[k])).length;
+  const submit = () => {
+    if (sent.current || !ready) return;
+    sent.current = true;
+    const picks = g.qs.map((q, k) => {
+      const s = sts[k];
+      if (s.skipped) return { options: [], skipped: true };
+      const other = s.other.trim();
+      let options = q.multiple ? s.ticks.slice() : (typeof s.sel === 'number' ? [s.sel] : []);
+      options.sort((a, b) => a - b);
+      const out = { options: options };
+      const notes = {};
+      options.forEach((i) => { const t = gstr(s.notes[i]).trim(); if (t) notes[i] = t; });
+      if (Object.keys(notes).length) out.notes = notes;
+      if (other && (q.multiple || s.sel === 'other')) out.other = other;
+      return out;
+    });
+    parent.postMessage({ ccb: 'answer', picks: picks }, '*');
+    const shown = picks.map((p) => ({ options: p.options, other: p.other || null, skipped: !!p.skipped, notes: p.notes || null }));
+    answeredOnce = { sig: g.sig, result: shown };
+    setDone(shown);
+    setExpanded(false);
+  };
+  const view = done ? { qs: g.qs, picks: done } : null;
+  if (view) {
+    const text = groupSummary(view);
+    return html`<div class="ch">
+      <button type="button" class="ch-sum" aria-expanded=${expanded ? 'true' : 'false'} title=${text} onClick=${() => setExpanded((x) => !x)}>${text}</button>
+      ${expanded && view.qs.map((q, k) => html`<${GroupQuestion} key=${k} q=${q} k=${k} ro=${true} pk=${(view.picks[k] && typeof view.picks[k] === 'object') ? view.picks[k] : {}} />`)}
+    </div>`;
+  }
+  const n = g.qs.length;
+  const last = cur === n - 1;
+  const q = g.qs[cur];
+  const okNow = answeredQ(q, sts[cur]);
+  const goNext = () => { if (!last) setCur((c) => Math.min(c + 1, n - 1)); };
+  const nextBtn = () => { if (!okNow) return; if (last) submit(); else goNext(); };
+  return html`<div class="ch">
+    <div class="gq-prog" role="status">
+      <span class="gq-count">${cur + 1} / ${n}</span>
+      <span class="gq-dots" aria-hidden="true">${g.qs.map((x, j) => html`<i key=${j} class=${j === cur ? 'cur' : answeredQ(x, sts[j]) ? 'done' : ''}></i>`)}</span>
+    </div>
+    <${GroupQuestion} key=${cur} q=${q} k=${cur} ro=${false} st=${sts[cur]}
+      setSt=${(nx) => setSts((a) => a.map((x, j) => (j === cur ? nx : x)))}
+      onEnter=${nextBtn} />
+    <div class="gq-nav">
+      ${cur > 0 && html`<${Button} class="gq-back" onClick=${() => setCur(cur - 1)}>← Back<//>`}
+      <${Button} class="ch-send gq-next" disabled=${last ? !ready : !okNow} onClick=${nextBtn}>${last ? (ready ? 'Submit answers' : 'Submit answers · ' + left + ' left') : 'Next →'}<//>
+    </div>
+  </div>`;
+}
+
+function App() {
+  const ev = useDataEvents();
+  const isGroup = !!(ev.raw && typeof ev.raw === 'object' && Array.isArray(ev.raw.questions) && ev.raw.questions.length);
+  const g = useMemo(() => (isGroup ? prepareGroup(ev.raw) : null), [ev]);
+  if (isGroup) return html`<${Card} class="ch-card"><${Group} key=${ev.n} g=${g} /><//>`;
+  const p = useMemo(() => prepare(ev.raw), [ev]);
+  return html`<${Card} class="ch-card"><${Choices} key=${ev.n} p=${p} /><//>`;
+}
+
+render(html`<${App} />`, document.getElementById('app'));
+</script>

@@ -1,8 +1,8 @@
 {
   "name": "botling-components-basic",
   "displayName": "Basic components",
-  "version": "1.0.0",
-  "description": "Generic cards for chats and the Board: commit log, git diff, GitHub CI, changelog, CPU, memory and disk usage, contribution board, architecture diagram, multi-select and more. Each card is a folder in components/ (template.html + about.md).",
+  "version": "1.1.0",
+  "description": "Generic cards for chats and the Board: choice cards with question groups, commit log, git diff, side-by-side diff, GitHub CI, changelog, CPU, memory and disk usage, contribution board, charts, estimate ranges and more. Each card is a folder in components/ (template.html + about.md).",
   "license": "MIT",
   "engines": {
     "ccb": "^2.0.0"

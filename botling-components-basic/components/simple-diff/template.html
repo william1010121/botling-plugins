@@ -1,0 +1,504 @@
+<meta name="ccb-kit" content="1">
+<section class="simple-diff">
+  <h2 class="diff-title" hidden></h2>
+  <p class="diff-summary"></p>
+  <div class="diff-tabs" role="tablist" aria-label="變更的檔案"></div>
+  <div class="diff-panel" id="diff-panel" role="tabpanel" tabindex="0">
+    <div class="file-head"></div>
+    <div class="diff-scroll" role="region" aria-label="檔案差異" tabindex="0"></div>
+    <p class="diff-limit" hidden></p>
+  </div>
+</section>
+<style>
+/* ccb-layout:start — copied from ccb-components/layout.css by scripts/sync-layout.py; edit there, not here */
+:root{--ccb-space:var(--ccb-density-space, 4px);--ccb-rad:var(--ccb-density-radius, 4px);--ccb-edge-y:calc(var(--ccb-space) * 1.5);--ccb-edge-x:calc(var(--ccb-space) * 3);--ccb-stroke:1px;--ccb-tap:44px;--ccb-line:var(--ccb-density-line, 1.4);--ccb-font-2xs:10px;--ccb-font-xs:11px;--ccb-font-sm:12px;--ccb-font-md:13px;--ccb-font-base:14px;--ccb-font-lg:16px;--ccb-font-xl:20px;--ccb-font-num:28px;--ccb-font-hero:40px;--ccb-gridline:1px;--ccb-bar:18px;--ccb-row-h:30px;--ccb-chart-h:132px;--ccb-plot-h:200px;--ccb-meter:5px;--ccb-dot:8px;--ccb-list-row:24px}
+html[data-surface="chat"]{--ccb-edge-x:0px}
+/* ccb-layout:end */
+  html, body { margin:0; background:transparent; }
+  .simple-diff, .simple-diff * { box-sizing:border-box; }
+  .simple-diff [hidden] { display:none; }
+  .simple-diff {
+    --good:var(--green-text,var(--green));
+    --bad:var(--error-text,var(--error));
+    --accent:var(--link);
+    --mono:ui-monospace,"SF Mono",Menlo,monospace;
+    display:flex; flex-direction:column; min-width:0; min-height:0;
+    padding:var(--ccb-edge-y) var(--ccb-edge-x);
+    color:var(--text);
+    font:var(--ccb-font-md)/var(--ccb-line) -apple-system,BlinkMacSystemFont,"PingFang TC",sans-serif;
+  }
+  html[data-surface="board"], html[data-surface="board"] body, html[data-surface="board"] #ccb-root { height:100%; }
+  html[data-surface="board"] .simple-diff { height:100%; }
+  html[data-surface="board"] .diff-title { display:none; }
+  .diff-title { margin:0 0 var(--ccb-space); font-size:var(--ccb-font-base); overflow-wrap:anywhere; }
+  .diff-summary, .diff-limit, .diff-note { margin:0; color:var(--muted); }
+  .simple-diff.has-files .diff-summary { display:none; }
+  .diff-tabs {
+    display:flex; flex:none; gap:var(--ccb-space); min-width:0;
+    padding-block:var(--ccb-space);
+    overflow-x:auto; overscroll-behavior-x:contain;
+    scrollbar-width:thin; scrollbar-color:var(--muted) transparent;
+  }
+  .diff-tab {
+    display:flex; flex:0 0 auto; align-items:center; gap:calc(var(--ccb-space) * 1.25);
+    max-width:min(85%, 34ch); min-height:var(--ccb-list-row);
+    padding:0 calc(var(--ccb-space) * 1.75);
+    border:var(--ccb-stroke) solid var(--border); border-radius:var(--ccb-rad);
+    background:transparent; color:var(--text); font:inherit; font-size:var(--ccb-font-xs);
+    cursor:pointer;
+  }
+  .diff-tab:hover { background:var(--hover); }
+  .diff-tab[aria-selected="true"] {
+    border-color:color-mix(in srgb,var(--accent) 50%,var(--border));
+    background:color-mix(in srgb,var(--accent) 12%,transparent);
+  }
+  .simple-diff :focus-visible { outline:calc(var(--ccb-stroke) * 2) solid var(--accent); outline-offset:calc(var(--ccb-stroke) * -2); }
+  .dot { flex:none; width:calc(var(--ccb-dot) * .75); aspect-ratio:1; border-radius:50%; background:currentColor; }
+  .file-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-family:var(--mono); }
+  .modified { color:var(--muted); }
+  .added, .plus { color:var(--good); }
+  .deleted, .minus { color:var(--bad); }
+  .renamed { color:var(--accent); }
+  .zero { color:var(--muted); }
+  .stats { display:inline-flex; flex:none; gap:var(--ccb-space); white-space:nowrap; font:var(--ccb-font-xs)/var(--ccb-line) var(--mono); }
+  .diff-panel { display:flex; flex-direction:column; min-width:0; min-height:0; }
+  .file-head {
+    display:flex; flex:none; align-items:baseline; flex-wrap:wrap;
+    gap:var(--ccb-space) calc(var(--ccb-space) * 2);
+    padding-block:calc(var(--ccb-space) * 1.5);
+  }
+  .file-head .stats { margin-inline-start:auto; }
+  .path { min-width:0; overflow-wrap:anywhere; font:600 var(--ccb-font-sm)/var(--ccb-line) var(--mono); }
+  .old-path { color:var(--muted); }
+  .status { font-size:var(--ccb-font-xs); white-space:nowrap; }
+  .diff-scroll {
+    min-height:0; min-width:0; max-height:calc(var(--ccb-space) * 76);
+    overflow:auto; overscroll-behavior:contain;
+    scrollbar-width:thin; scrollbar-color:var(--muted) transparent;
+    box-shadow:inset 0 var(--ccb-stroke) var(--border), inset 0 calc(var(--ccb-stroke) * -1) var(--border);
+  }
+  html[data-surface="board"] .diff-scroll { max-height:none; }
+  .diff-rows {
+    width:max-content; min-width:100%; tab-size:4;
+    font:var(--ccb-font-sm)/calc(var(--ccb-line) * 1.3) var(--mono); font-variant-numeric:tabular-nums;
+  }
+  .diff-hunk { color:var(--muted); background:var(--hover); white-space:pre; font-size:var(--ccb-font-xs); }
+  .diff-hunk, .diff-note, .diff-limit { padding:var(--ccb-space) calc(var(--ccb-space) * 2); }
+  .diff-note, .diff-limit { font-size:var(--ccb-font-sm); }
+  .diff-row {
+    display:grid; grid-template-columns:var(--gutter) var(--gutter) calc(var(--ccb-space) * 5) 1fr;
+    white-space:pre;
+  }
+  .diff-row.add { background:color-mix(in srgb,var(--good) 11%,transparent); }
+  .diff-row.del { background:color-mix(in srgb,var(--bad) 11%,transparent); }
+  .num, .sign { color:var(--muted); user-select:none; }
+  .num { padding-inline-end:var(--ccb-space); text-align:end; font-size:var(--ccb-font-2xs); align-content:center; }
+  .num + .num { border-inline-end:var(--ccb-stroke) solid var(--border); }
+  .sign { text-align:center; font-weight:600; }
+  .add .sign { color:var(--good); }
+  .del .sign { color:var(--bad); }
+  .line-code { padding-inline-end:calc(var(--ccb-space) * 3); font:inherit; }
+  .line-code mark { color:inherit; border-radius:calc(var(--ccb-rad) * .5); }
+  .add mark { background:color-mix(in srgb,var(--good) 27%,transparent); }
+  .del mark { background:color-mix(in srgb,var(--bad) 27%,transparent); }
+  @container (max-width: 205px) or (max-height: 173px) {
+    .simple-diff.has-files .diff-summary { display:block; }
+    .simple-diff .diff-tabs, .simple-diff .diff-panel { display:none; }
+    .simple-diff { justify-content:center; }
+  }
+</style>
+<script>
+(() => {
+  const LIMIT = 400;
+  const labels = new Map([
+    ['modified', '修改'], ['added', '新增'], ['deleted', '刪除'], ['renamed', '重新命名']
+  ]);
+  const root = document.querySelector('.simple-diff');
+  const title = root.querySelector('.diff-title');
+  const summary = root.querySelector('.diff-summary');
+  const tabs = root.querySelector('.diff-tabs');
+  const panel = root.querySelector('.diff-panel');
+  const head = root.querySelector('.file-head');
+  const scroll = root.querySelector('.diff-scroll');
+  const limitNote = root.querySelector('.diff-limit');
+  let files = [];
+  let active = -1;
+
+  function element(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text != null) node.textContent = text;
+    return node;
+  }
+
+  const list = value => Array.isArray(value) ? value : [];
+  const string = value => typeof value === 'string' ? value : '';
+  const hasOld = t => t === '-' || t === ' ';
+  const hasNew = t => t === '+' || t === ' ';
+  const validNumber = n => Number.isSafeInteger(n) && n >= 0;
+  const hunkRange = header => /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/.exec(header);
+
+  function makeFile(path = '') {
+    return {path, oldPath:'', status:'modified', binary:false, lines:[], count:0, added:0, deleted:0};
+  }
+
+  function append(file, row) {
+    if (file.count < LIMIT) file.lines.push(row);
+    file.count++;
+    if (row.t === '+') file.added++;
+    if (row.t === '-') file.deleted++;
+  }
+
+  function makeHunk(file, header, range) {
+    const numbers = {old:range ? Number(range[1]) : null, new:range ? Number(range[3]) : null};
+    if (header) append(file, {t:'hunk', text:header});
+    return numbers;
+  }
+
+  function appendLine(file, numbers, t, text, old, next) {
+    const row = {t, text, hunk: numbers};
+    if (hasOld(t)) {
+      row.old = validNumber(old) ? old : numbers.old;
+      if (validNumber(row.old)) numbers.old = row.old + 1;
+    }
+    if (hasNew(t)) {
+      row.new = validNumber(next) ? next : numbers.new;
+      if (validNumber(row.new)) numbers.new = row.new + 1;
+    }
+    append(file, row);
+  }
+
+  function fromFiles(input) {
+    const result = [];
+    for (const entry of input) {
+      const path = string(entry?.path);
+      if (!path.trim()) continue;
+      const file = makeFile(path);
+      file.oldPath = string(entry.oldPath);
+      if (labels.has(entry.status)) file.status = entry.status;
+      else if (file.oldPath && file.oldPath !== file.path) file.status = 'renamed';
+      for (const hunk of list(entry.hunks)) {
+        const lines = list(hunk?.lines).filter(line => hasOld(line?.t) || hasNew(line?.t));
+        if (!lines.length) continue;
+        const header = string(hunk.header);
+        const numbers = makeHunk(file, header, hunkRange(header));
+        for (const line of lines) {
+          appendLine(file, numbers, line.t, string(line.text), line.old, line.new);
+        }
+      }
+      result.push(file);
+    }
+    return result;
+  }
+
+  // Git uses C quoting and octal UTF-8 bytes for special path characters.
+  const quotedPath = /^"(?:[^"\\]|\\.)*"/;
+  const cEscapes = {a:'\x07', b:'\b', t:'\t', n:'\n', v:'\v', f:'\f', r:'\r', '"':'"', '\\':'\\'};
+  const encoder = new TextEncoder();
+  const decoder = new TextDecoder();
+  function readPath(raw, prefix = '') {
+    let path = raw;
+    const quoted = quotedPath.exec(raw);
+    if (quoted) {
+      const bytes = [];
+      const chunks = quoted[0].slice(1, -1).matchAll(/\\([0-7]{1,3}|.)|([^\\]+)/g);
+      for (const [, escape, literal] of chunks) {
+        if (escape && /^[0-7]/.test(escape)) bytes.push(parseInt(escape, 8));
+        else bytes.push(...encoder.encode(literal ?? cEscapes[escape] ?? escape));
+      }
+      path = decoder.decode(new Uint8Array(bytes));
+    } else {
+      path = path.split('\t', 1)[0];
+    }
+    if (path === '/dev/null') return '';
+    return prefix && path.startsWith(prefix + '/') ? path.slice(2) : path;
+  }
+
+  function gitPaths(header) {
+    const quoted = quotedPath.exec(header);
+    if (quoted) return [readPath(quoted[0], 'a'), readPath(header.slice(quoted[0].length + 1), 'b')];
+    const beforeQuoted = header.indexOf(' "b/');
+    if (beforeQuoted >= 0) return [readPath(header.slice(0, beforeQuoted), 'a'), readPath(header.slice(beforeQuoted + 1), 'b')];
+    // Unquoted paths can contain spaces. A mode-only change has identical paths.
+    const middle = (header.length - 1) / 2;
+    const split = Number.isInteger(middle) && header.slice(2, middle) === header.slice(middle + 3)
+      ? middle : header.indexOf(' b/');
+    return split < 0 ? ['', ''] : [readPath(header.slice(0, split), 'a'), readPath(header.slice(split + 1), 'b')];
+  }
+
+  function fromDiff(diff) {
+    const result = [];
+    let file = null;
+    let hunk = null;
+    let hasHeaders = false;
+
+    function finish() {
+      if (file?.path) result.push(file);
+      hunk = null;
+      hasHeaders = false;
+    }
+
+    const lines = diff.split('\n');
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      if (line.startsWith('diff --git ')) {
+        finish();
+        const [oldPath, path] = gitPaths(line.slice(11));
+        file = makeFile(path || oldPath);
+        continue;
+      }
+      if (hunk) {
+        if (line.startsWith('\\ No newline at end of file')) {
+          append(file, {t:'note', text:line});
+          continue;
+        }
+        const t = line[0];
+        if ((hunk.oldLeft > 0 || hunk.newLeft > 0) &&
+            (hasOld(t) || hasNew(t))) {
+          appendLine(file, hunk.numbers, t, line.slice(1));
+          if (hasOld(t)) hunk.oldLeft--;
+          if (hasNew(t)) hunk.newLeft--;
+          continue;
+        }
+        hunk = null;
+      }
+      if (line.startsWith('--- ') && lines[i + 1]?.startsWith('+++ ')) {
+        if (hasHeaders) {
+          finish();
+          file = null;
+        }
+        file ??= makeFile();
+        const old = readPath(line.slice(4), 'a');
+        const next = readPath(lines[++i].slice(4), 'b');
+        file.path = next || old || file.path;
+        if (!old) file.status = 'added';
+        else if (!next) file.status = 'deleted';
+        if (file.status === 'renamed') file.oldPath = old || file.oldPath;
+        hasHeaders = true;
+        continue;
+      }
+      if (!file) continue;
+      const range = hunkRange(line);
+      if (range) {
+        hunk = {numbers:makeHunk(file, line, range), oldLeft:Number(range[2] ?? 1), newLeft:Number(range[4] ?? 1)};
+      } else if (line.startsWith('new file mode ')) {
+        file.status = 'added';
+      } else if (line.startsWith('deleted file mode ')) {
+        file.status = 'deleted';
+      } else if (line.startsWith('rename from ')) {
+        file.status = 'renamed';
+        file.oldPath = readPath(line.slice(12));
+      } else if (line.startsWith('rename to ')) {
+        file.status = 'renamed';
+        file.path = readPath(line.slice(10)) || file.path;
+      } else if (line.startsWith('Binary files ') || line.startsWith('GIT binary patch')) {
+        file.binary = true;
+      }
+    }
+    finish();
+    return result;
+  }
+
+  function stats({added, deleted}) {
+    const node = element('span', 'stats');
+    node.append(element('span', added ? 'plus' : 'zero', '+' + added),
+      element('span', deleted ? 'minus' : 'zero', '−' + deleted));
+    return node;
+  }
+
+  // Compare words and punctuation in a bounded LCS. Unchanged whitespace stays unmarked.
+  const tokenize = text => text.match(/[\p{L}\p{M}\p{N}_]+|\s+|[^\s]/gu) ?? [];
+  function highlightPair(before, after) {
+    if (before.text === after.text || before.text.length + after.text.length > 1600) return;
+    const old = tokenize(before.text);
+    const next = tokenize(after.text);
+    if (old.length * next.length > 12000) return;
+    const width = next.length + 1;
+    const lcs = new Uint16Array((old.length + 1) * width);
+    for (let i = old.length - 1; i >= 0; i--) {
+      for (let j = next.length - 1; j >= 0; j--) {
+        const k = i * width + j;
+        lcs[k] = old[i] === next[j] ? 1 + lcs[k + width + 1] : Math.max(lcs[k + width], lcs[k + 1]);
+      }
+    }
+    const oldSame = new Set();
+    const newSame = new Set();
+    let i = 0;
+    let j = 0;
+    while (i < old.length && j < next.length) {
+      if (old[i] === next[j]) {
+        oldSame.add(i++);
+        newSame.add(j++);
+      } else if (lcs[(i + 1) * width + j] >= lcs[i * width + j + 1]) i++;
+      else j++;
+    }
+    return [markedTokens(old, oldSame), markedTokens(next, newSame)];
+  }
+
+  function markedTokens(tokens, unchanged) {
+    const parts = [];
+    tokens.forEach((token, index) => {
+      const marked = !unchanged.has(index);
+      const previous = parts.at(-1);
+      if (previous?.marked === marked) previous.text += token;
+      else parts.push({marked, text:token});
+    });
+    return parts;
+  }
+
+  function highlights(lines) {
+    const result = new Map();
+    let deleted = [];
+    let added = [];
+    function pair() {
+      for (let i = 0; i < Math.min(deleted.length, added.length); i++) {
+        const marks = highlightPair(deleted[i], added[i]);
+        if (marks) {
+          result.set(deleted[i], marks[0]);
+          result.set(added[i], marks[1]);
+        }
+      }
+      deleted = [];
+      added = [];
+    }
+    let previousHunk;
+    for (const line of lines) {
+      if (line.t === 'note') continue;
+      if (line.hunk !== previousHunk) pair();
+      previousHunk = line.hunk;
+      if (line.t === '-') {
+        if (added.length) pair();
+        deleted.push(line);
+      } else if (line.t === '+') {
+        added.push(line);
+      } else pair();
+    }
+    pair();
+    return result;
+  }
+
+  function renderLine(line, marks) {
+    if (line.t === 'hunk' || line.t === 'note') {
+      return element('div', line.t === 'hunk' ? 'diff-hunk' : 'diff-note', line.text);
+    }
+    const row = element('div', 'diff-row' + (line.t === '+' ? ' add' : line.t === '-' ? ' del' : ''));
+    const old = element('span', 'num', line.old);
+    const next = element('span', 'num', line.new);
+    if (line.old != null) old.setAttribute('aria-label', '舊行 ' + line.old);
+    if (line.new != null) next.setAttribute('aria-label', '新行 ' + line.new);
+    const code = element('code', 'line-code');
+    if (!marks) code.textContent = line.text;
+    else for (const part of marks) {
+      code.append(part.marked ? element('mark', '', part.text) : part.text);
+    }
+    row.append(old, next, element('span', 'sign', line.t === '-' ? '−' : line.t), code);
+    return row;
+  }
+
+  function select(index, focus) {
+    const file = files[index];
+    if (!file) return;
+    active = index;
+    Array.from(tabs.children).forEach((tab, i) => {
+      tab.setAttribute('aria-selected', String(index === i));
+      tab.tabIndex = index === i ? 0 : -1;
+    });
+    const tab = tabs.children[index];
+    panel.setAttribute('aria-labelledby', tab.id);
+    if (focus) tab.focus({preventScroll:true});
+    revealActiveTab();
+
+    const path = element('span', 'path');
+    if (file.oldPath && file.oldPath !== file.path) {
+      path.append(element('span', 'old-path', file.oldPath + ' → '));
+    }
+    path.append(file.path);
+    head.replaceChildren(path, element('span', 'status ' + file.status, labels.get(file.status)), stats(file));
+
+    const rows = element('div', 'diff-rows');
+    const digits = file.lines.reduce((max, {old, new: next}) =>
+      Math.max(max, String(old ?? '').length, String(next ?? '').length), 2);
+    rows.style.setProperty('--gutter', 'calc(' + digits + 'ch + var(--ccb-space) * 2)');
+    const marks = highlights(file.lines);
+    for (const line of file.lines) rows.append(renderLine(line, marks.get(line)));
+    if (file.binary || !file.lines.length) {
+      rows.append(element('div', 'diff-note', file.binary ? '二進位檔案' : '沒有文字差異'));
+    }
+    scroll.replaceChildren(rows);
+    scroll.scrollLeft = scroll.scrollTop = 0;
+    const remaining = file.count - file.lines.length;
+    limitNote.hidden = remaining <= 0;
+    limitNote.textContent = remaining > 0 ? '還有 ' + remaining + ' 行未顯示' : '';
+  }
+
+  // The host can give the iframe its final width after the first draw.
+  function revealActiveTab() {
+    const tab = tabs.children[active];
+    if (!tab || !tabs.clientWidth) return;
+    const bounds = tabs.getBoundingClientRect();
+    const chip = tab.getBoundingClientRect();
+    if (chip.left < bounds.left) tabs.scrollLeft += chip.left - bounds.left;
+    else if (chip.right > bounds.right) tabs.scrollLeft += chip.right - bounds.right;
+  }
+
+  if (typeof ResizeObserver === 'function') {
+    let lastWidth;
+    new ResizeObserver(() => {
+      const width = tabs.clientWidth;
+      if (width === lastWidth) return;
+      lastWidth = width;
+      revealActiveTab();
+    }).observe(tabs);
+  }
+
+  function draw(data) {
+    const previous = files[active]?.path;
+    const raw = string(data?.diff);
+    files = fromFiles(list(data?.files));
+    if (!files.length && raw) files = fromDiff(raw);
+    const total = files.reduce((sum, file) => ({
+      added:sum.added + file.added, deleted:sum.deleted + file.deleted
+    }), {added:0, deleted:0});
+    const counts = '+' + total.added + ' −' + total.deleted;
+    ccb.setStatus?.({text:files.length + ' 檔 ' + counts});
+    title.textContent = string(data?.title);
+    title.hidden = !title.textContent.trim();
+    summary.textContent = files.length ? files.length + ' 個檔案 · ' + counts : '沒有檔案變更';
+    root.classList.toggle('has-files', Boolean(files.length));
+    tabs.hidden = panel.hidden = !files.length;
+    tabs.replaceChildren();
+    active = -1;
+    if (!files.length) return;
+
+    files.forEach((file, index) => {
+      const tab = element('button', 'diff-tab');
+      tab.type = 'button';
+      tab.id = 'diff-tab-' + index;
+      tab.title = file.path;
+      tab.setAttribute('role', 'tab');
+      tab.setAttribute('aria-controls', panel.id);
+      tab.setAttribute('aria-label', file.path + '，' + labels.get(file.status) +
+        '，新增 ' + file.added + ' 行，刪除 ' + file.deleted + ' 行');
+      const dot = element('span', 'dot ' + file.status);
+      dot.setAttribute('aria-hidden', 'true');
+      const shortName = file.path.split('/').at(-1) || file.path;
+      tab.append(dot, element('span', 'file-name', shortName), stats(file));
+      tab.addEventListener('click', () => select(index, false));
+      tabs.append(tab);
+    });
+    const selected = files.findIndex(file => file.path === (data?.selected || previous));
+    select(Math.max(0, selected), false);
+  }
+
+  tabs.addEventListener('keydown', event => {
+    const last = files.length - 1;
+    const order = {ArrowLeft:(active + last) % files.length, ArrowRight:(active + 1) % files.length, Home:0, End:last};
+    if (!Object.hasOwn(order, event.key)) return;
+    event.preventDefault();
+    select(order[event.key], true);
+  });
+
+  draw(ccb.data);
+  ccb.onData?.(draw);
+})();
+</script>

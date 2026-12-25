@@ -2,6 +2,7 @@ GitHub Actions build progress card: lists the most recent workflow runs (status,
 Command: gh run list --limit 8 --json databaseId,displayTitle,workflowName,headBranch,event,status,conclusion,createdAt,updatedAt,url
 Detail command: gh run view {databaseId} --json jobs -q '.jobs[] | "\(.name)\t\(.status)\t\(.conclusion)"'
 Icon: hammer
+Pin only: yes
 
 **Recommended usage**: `<show name="github-ci"></show>`. The Command runs `gh run list` in the current project folder (`gh` must be installed and signed in). No user answer is needed; the component never calls `ccb.answer`.
 
@@ -19,7 +20,7 @@ The Command output is a JSON array, newest first:
 - An object wrapping text is also accepted, e.g. `{"output": "[...JSON text...]"}`.
 - If the output is not JSON (for example an error message because `gh` is not signed in), the component shows that text as is.
 - An empty array shows "No runs".
-- Expanding a row calls the Detail command (`ccb.runDetail({databaseId})`); each line has the format `name<TAB>status<TAB>conclusion`. Results are cached; a failed load is retried when the run is collapsed and expanded again. Every new data arrival (refresh or a new `<show>`) starts the list over: open runs and cached jobs are cleared.
+- Expanding a row calls the Detail command (`ccb.runDetail({databaseId})`); each line has the format `name<TAB>status<TAB>conclusion`. Results are cached; a failed load is retried when the run is collapsed and expanded again. New data (a refresh, or the bot updating the card with the same `<show id>`) updates the list in place: open runs stay open, and a run whose status changed reloads its jobs.
 
 ## Display rules
 

@@ -10,7 +10,8 @@
 //   scan-terms.txt   one private word per line (names, machines, projects) for tools/scan.mjs
 //   export-report.json  written here: what was scrubbed, by kind and count (never the values)
 // Default: ../botling-plugins-private next to this repo. Without it only the generic scrubs run.
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -39,6 +40,9 @@ const glob = (pattern) => new RegExp("^" + pattern.split("*").map((s) => s.repla
 for (const plugin of config.plugins) {
   const src = join(from, plugin.from);
   const dst = join(root, plugin.to);
+  // "keep": paths only this repo has (the library no longer does); held aside and put back.
+  const held = mkdtempSync(join(tmpdir(), "botling-export-"));
+  for (const part of plugin.keep ?? []) cpSync(join(dst, part), join(held, part), { recursive: true });
   rmSync(dst, { recursive: true, force: true });
   const skip = new Set((plugin.skip ?? []).map((p) => join(src, p)));
   const filter = (p) => !config.skipNames.includes(p.split(sep).pop()) && !skip.has(p);
@@ -67,6 +71,8 @@ for (const plugin of config.plugins) {
   } else {
     cpSync(src, dst, { recursive: true, filter });
   }
+  for (const part of plugin.keep ?? []) cpSync(join(held, part), join(dst, part), { recursive: true });
+  rmSync(held, { recursive: true, force: true });
   if (plugin.packageJson) writeFileSync(join(dst, "package.json"), JSON.stringify(plugin.packageJson, null, 2) + "\n");
 }
 

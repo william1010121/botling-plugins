@@ -246,7 +246,8 @@ class CollectorTests(unittest.TestCase):
         self.assertEqual(data['revision'], self.git('rev-parse', 'HEAD'))
 
     def test_cli_explicit_repo_wins_over_different_cwd_and_git_environment(self):
-        self.commit('selected\n', '2026-10-24T10:00:00+08:00')
+        self.now = datetime.now().astimezone()
+        self.commit('selected\n', self.now.isoformat())
         other = self.root / 'other'
         other.mkdir()
         self.git('init', '-q', '-b', 'main', cwd=other)
@@ -303,7 +304,8 @@ class CollectorTests(unittest.TestCase):
                 self.assertEqual(p.returncode, 0, p.stderr)
                 self.assertEqual(p.stderr, '')
                 self.assert_error(json.loads(p.stdout))
-        self.commit('valid\n', '2026-10-24T10:00:00+08:00')
+        self.now = datetime.now().astimezone()
+        self.commit('valid\n', self.now.isoformat())
         obj = self.git('rev-parse', 'HEAD')
         (self.repo / '.git' / 'objects' / obj[:2] / obj[2:]).unlink()
         p = self.cli()
@@ -318,7 +320,8 @@ class CollectorTests(unittest.TestCase):
         self.assert_error(json.loads(p.stdout))
 
     def test_git_nonzero_status_is_checked_at_every_acquisition_stage(self):
-        self.commit('valid\n', '2026-10-24T10:00:00+08:00')
+        self.now = datetime.now().astimezone()
+        self.commit('valid\n', self.now.isoformat())
         original = collector.subprocess.run
         for stage in ('root', 'head', 'metadata', 'statistics'):
             calls = []
@@ -347,7 +350,8 @@ class CollectorTests(unittest.TestCase):
             with self.assertRaises(collector.CollectionError):
                 self.collect()
             self.assert_error(self.main())
-        self.commit('valid\n', '2026-10-24T10:00:00+08:00')
+        self.now = datetime.now().astimezone()
+        self.commit('valid\n', self.now.isoformat())
         # A valid commit whose file data is missing fails during numstat, after
         # metadata succeeds; it must not yield partially populated zeroes.
         blob = self.git('rev-parse', 'HEAD:file.txt')
@@ -368,7 +372,8 @@ class CollectorTests(unittest.TestCase):
                 self.collect()
 
     def test_malformed_git_data_is_error_not_zero(self):
-        self.commit('valid\n', '2026-10-24T10:00:00+08:00')
+        self.now = datetime.now().astimezone()
+        self.commit('valid\n', self.now.isoformat())
         original = collector.subprocess.run
         for flag in ('--verify', '--format=%H%x00%an%x00%at', '--numstat'):
             def malformed(command, **kwargs):

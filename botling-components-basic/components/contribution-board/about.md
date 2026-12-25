@@ -3,6 +3,7 @@ Command: python3 "$BOTLING_DATA_DIR/plugins/botling-components-basic/scripts/con
 Icon: chart.bar.fill
 Sizes: 2x2, 4x2
 Refresh: every 5m
+Pin only: yes
 
 The script is read-only git (`git --no-optional-locks log --numstat`, merges skipped, binary `-` counts as 0) on the git repo of the current project folder (cwd, like commit-log). It counts that repo's `main` branch (else `master`, else the checked-out HEAD), so a project folder sitting on an old feature branch still shows everything merged; `scope` in the data names the branch counted. The command accepts an optional first argument, a repo path: append a repo path after the script name to count another repo instead; `repo` in the data is that repo's folder name. Periods use local time: day = since today 00:00, week = last 7 days, month = last 30 days.
 

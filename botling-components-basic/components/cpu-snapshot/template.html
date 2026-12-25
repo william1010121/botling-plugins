@@ -1,0 +1,478 @@
+<meta name="ccb-kit" content="1">
+<style>
+/* ccb-layout:start — copied from ccb-components/layout.css by scripts/sync-layout.py; edit there, not here */
+:root{--ccb-space:var(--ccb-density-space, 4px);--ccb-rad:var(--ccb-density-radius, 4px);--ccb-edge-y:calc(var(--ccb-space) * 1.5);--ccb-edge-x:calc(var(--ccb-space) * 3);--ccb-stroke:1px;--ccb-tap:44px;--ccb-line:var(--ccb-density-line, 1.4);--ccb-font-2xs:10px;--ccb-font-xs:11px;--ccb-font-sm:12px;--ccb-font-md:13px;--ccb-font-base:14px;--ccb-font-lg:16px;--ccb-font-xl:20px;--ccb-font-num:28px;--ccb-font-hero:40px;--ccb-gridline:1px;--ccb-bar:18px;--ccb-row-h:30px;--ccb-chart-h:132px;--ccb-plot-h:200px;--ccb-meter:5px;--ccb-dot:8px;--ccb-list-row:24px}
+html[data-surface="chat"]{--ccb-edge-x:0px}
+/* ccb-layout:end */
+  /* card colours: the host's tokens (injected with the ccb-kit marker, switching with <html data-theme>), literal values only as fallbacks */
+  :root { --cs-text:var(--text, #EDEDF0); --cs-muted:var(--muted, #A0A0A8); --cs-user:var(--blue, #4C8DFF); --cs-sys:#B392F0;
+    --cs-idle:color-mix(in srgb, var(--text, #EDEDF0) 13%, transparent); --cs-warm:var(--orange, #F7A94B); --cs-warm-text:var(--orange-text, #F7C27F);
+    --cs-neutral:color-mix(in srgb, var(--text, #EDEDF0) 36%, transparent); --cs-good:var(--green, #3FCF7F); --cs-bad:var(--error, #FF6B6B);
+    --cs-line:var(--line, rgba(255,255,255,.09)); --cs-grid:color-mix(in srgb, var(--text, #EDEDF0) 7%, transparent);
+    --cs-base:color-mix(in srgb, var(--text, #EDEDF0) 20%, transparent); --cs-ref:color-mix(in srgb, var(--text, #EDEDF0) 58%, transparent);
+    --cs-hover:color-mix(in srgb, var(--text, #EDEDF0) 5%, transparent); }
+  html[data-theme="light"] { --cs-sys:#6F42C1; --cs-warm-text:var(--orange-text, #9A5B00); --cs-line:var(--line, rgba(0,0,0,.09)); }
+  html, body, #ccb-root { margin:0; background:transparent; }
+  html[data-surface="board"], html[data-surface="board"] body { height:100%; }
+  *, *::before, *::after { box-sizing:border-box; }
+
+  .cs { container:cs / inline-size; border:0; background:none; border-radius:0; padding:var(--ccb-edge-y) var(--ccb-edge-x); min-width:0;
+    display:flex; flex-direction:column; gap:calc(var(--ccb-space) * 3.5);
+    color:var(--cs-text); font:var(--ccb-font-md)/var(--ccb-line) -apple-system, "PingFang TC", sans-serif; -webkit-font-smoothing:antialiased; font-variant-numeric:tabular-nums; }
+  html[data-surface="board"] .cs { height:100%; overflow:hidden; }
+  .cs > * { flex:none; min-width:0; }
+  .muted { color:var(--cs-muted); }
+
+  /* header */
+  .cs-hd { display:flex; align-items:center; gap:calc(var(--ccb-space) * 2); min-width:0; }
+  html[data-surface="board"] .cs-hd { padding-right:64px /* fixed px: room for the corner controls of the app */; }
+  .cs-title { font-size:calc((var(--ccb-font-base) + var(--ccb-font-lg)) / 2); font-weight:650; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+  .cs-sub { flex:none; margin-left:auto; font-size:var(--ccb-font-sm); color:var(--cs-muted); white-space:nowrap; }
+  html[data-surface="board"] .cs-sub { margin-left:0; }
+  .cs-sub b { font-weight:650; }
+  .cs-sub b.good { color:var(--cs-good); } .cs-sub b.warn { color:var(--cs-warm-text); } .cs-sub b.bad { color:var(--cs-bad); }
+  .dot { flex:none; width:var(--ccb-dot); height:var(--ccb-dot); border-radius:50%; background:var(--cs-muted); transition:background .3s ease; }
+  .dot.good { background:var(--cs-good); } .dot.warn { background:var(--cs-warm); } .dot.bad { background:var(--cs-bad); }
+
+  /* body: stacked; side by side when wide */
+  .cs-body { display:grid; grid-template-columns:minmax(0, 1fr); gap:calc(var(--ccb-space) * 4.5); min-width:0; }
+  @container cs (min-width: 560px) {
+    .cs-body.two { grid-template-columns:minmax(0, 1fr) minmax(0, 1.35fr); grid-template-areas:"split procs" "load procs"; column-gap:calc(var(--ccb-space) * 7); align-items:start; }
+    .cs-body.two.ns { grid-template-areas:"load procs"; }
+    .cs-body.two > .sec-split { grid-area:split; } .cs-body.two > .sec-load { grid-area:load; } .cs-body.two > .sec-procs { grid-area:procs; }
+  }
+  .sec { min-width:0; display:flex; flex-direction:column; gap:calc(var(--ccb-space) * 2); }
+  .sh { display:flex; align-items:baseline; gap:calc(var(--ccb-space) * 2); min-width:0; font-size:var(--ccb-font-xs); font-weight:600; letter-spacing:.04em; color:var(--cs-muted); }
+  .sh > span:first-child { white-space:nowrap; }
+  .sh > span + span { margin-left:auto; font-weight:500; letter-spacing:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+
+  /* 1. overall split */
+  .kpi { display:flex; align-items:baseline; gap:calc(var(--ccb-space) * 2); min-width:0; }
+  .kpi b { font-size:var(--ccb-font-num); line-height:1.1; font-weight:700; letter-spacing:-.01em; }
+  .kpi b small { font-size:.5em; font-weight:650; margin-left:calc(var(--ccb-space) * 0.5); color:var(--cs-muted); }
+  .kpi span { font-size:var(--ccb-font-sm); color:var(--cs-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .sbar { display:flex; gap:calc(var(--ccb-stroke) * 2); height:calc(var(--ccb-space) * 3); border-radius:999px; overflow:hidden; }
+  .seg { flex:none; height:100%; min-width:0; transition:width .45s ease; }
+  .seg.user { background:var(--cs-user); } .seg.sys { background:var(--cs-sys); } .seg.idle { background:var(--cs-idle); flex:1 1 auto; }
+  .seg.zero { display:none; }
+  .legend { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:calc(var(--ccb-space) * 2); }
+  .lg { min-width:0; display:flex; flex-direction:column; gap:calc(var(--ccb-space) * 0.5); padding-left:calc(var(--ccb-space) * 2.5); position:relative; }
+  .lg::before { content:""; position:absolute; left:0; top:calc(var(--ccb-space) * 1.25); width:var(--ccb-dot); height:var(--ccb-dot); border-radius:calc(var(--ccb-rad) * 0.5); background:var(--sw); }
+  .lg.user { --sw:var(--cs-user); } .lg.sys { --sw:var(--cs-sys); } .lg.idle { --sw:var(--cs-idle); }
+  .lg .ln { font-size:var(--ccb-font-sm); color:var(--cs-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .lg .ln i { font-style:normal; font-size:var(--ccb-font-2xs); margin-left:var(--ccb-space); opacity:.8; }
+  .lg .lv { font-size:var(--ccb-font-lg); font-weight:650; white-space:nowrap; }
+  .lg .lv small { font-size:.7em; font-weight:600; color:var(--cs-muted); margin-left:calc(var(--ccb-space) * 0.25); }
+  /* compact split: one line legend */
+  .sec-split.compact .legend { display:flex; flex-wrap:wrap; gap:var(--ccb-space) calc(var(--ccb-space) * 3); }
+  .sec-split.compact .lg { flex-direction:row; align-items:baseline; gap:var(--ccb-space); }
+  .sec-split.compact .lg::before { top:calc(var(--ccb-space) * 1); }
+  .sec-split.compact .lg .ln i { display:none; }
+  .sec-split.compact .lg .lv { font-size:var(--ccb-font-sm); }
+
+  /* 2. process ranking: name column + track; positions in the track are fractions of (track − label room) */
+  .rank { --nw:clamp(calc(var(--ccb-space) * 17), 30%, calc(var(--ccb-space) * 44)); --g:calc(var(--ccb-space) * 2.5); --lab:calc(var(--ccb-space) * 13); min-width:0; }
+  .rrow { display:grid; grid-template-columns:var(--nw) minmax(0, 1fr); column-gap:var(--g); align-items:center; min-width:0; }
+  .trk { position:relative; min-width:0; height:100%; }
+  .at { position:absolute; left:calc((100% - var(--lab)) * var(--x)); }
+  .mark { height:calc(var(--ccb-space) * 4.5); }
+  .mark .at { bottom:0; transform:translateX(-50%); font-size:var(--ccb-font-2xs); font-weight:600; color:var(--cs-ref); white-space:nowrap; line-height:1.4; }
+  .plot { position:relative; min-width:0; }
+  .lines { position:absolute; top:0; bottom:0; left:calc(var(--nw) + var(--g)); right:0; pointer-events:none; }
+  .lines .at { top:0; bottom:0; width:0; border-left:var(--ccb-gridline) solid var(--cs-grid); }
+  .lines .at.zero { border-left-color:var(--cs-base); }
+  .lines.over .at { border-left:var(--ccb-stroke) dashed var(--cs-ref); }
+  .proc { min-height:calc(var(--ccb-space) * 7); border-radius:calc(var(--ccb-rad) * 0.75); transition:background .15s ease; }
+  .proc:hover { background:var(--cs-hover); }
+  .pn { min-width:0; padding-left:min(var(--ccb-edge-x), calc(var(--ccb-space) * 1)); font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:var(--ccb-font-sm); font-weight:550;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .proc .trk { height:calc(var(--ccb-space) * 7); }
+  .bar { position:absolute; left:0; top:50%; height:calc(var(--ccb-space) * 3); transform:translateY(-50%); min-width:calc(var(--ccb-stroke) * 2);
+    width:calc((100% - var(--lab)) * var(--x)); border-radius:0 calc(var(--ccb-rad) * 0.75) calc(var(--ccb-rad) * 0.75) 0; background:var(--cs-neutral);
+    transition:width .45s ease, background .3s ease; }
+  .bar.hot { background:var(--cs-warm); }
+  .val { position:absolute; top:50%; transform:translateY(-50%); left:calc((100% - var(--lab)) * var(--x) + var(--ccb-space) * 1.5);
+    font-size:var(--ccb-font-sm); font-weight:650; white-space:nowrap; transition:left .45s ease, color .3s ease; }
+  .val.hot { color:var(--cs-warm-text); }
+  /* a label that would run over the 100% line sits inside its bar's end instead */
+  .val[data-in] { left:auto; right:calc(100% - (100% - var(--lab)) * var(--x) + var(--ccb-space) * 1.5); color:var(--cs-text); }
+  .val.hot[data-in] { color:var(--on-orange, #1B1B1F); }
+  /* a short bar's label that would still touch the line moves just past it */
+  .val[data-past] { left:calc((100% - var(--lab)) * var(--r) + var(--ccb-space) * 1.5); }
+  html[data-theme="light"] .val.hot[data-in] { color:#FFFFFF; }
+  .axis { height:calc(var(--ccb-space) * 5); }
+  .axis .at { top:calc(var(--ccb-space) * 1); transform:translateX(-50%); font-size:var(--ccb-font-2xs); color:var(--cs-muted); white-space:nowrap; line-height:1.4; }
+  .axis .at.first { transform:none; }
+  .axis .at.ref { color:var(--cs-text); font-weight:600; }
+  @container cs (max-width: 340px) { .axis .at.minor { display:none; } }
+  .cap { display:flex; flex-wrap:wrap; justify-content:space-between; gap:var(--ccb-space) calc(var(--ccb-space) * 3); font-size:var(--ccb-font-xs); color:var(--cs-muted); min-width:0; }
+  .cap b { font-weight:600; color:var(--cs-text); }
+  .cap .ok { display:inline-flex; align-items:center; gap:var(--ccb-space); white-space:nowrap; }
+  .cap .ok::before { content:""; width:calc(var(--ccb-dot) * 1.25); height:calc(var(--ccb-space) * 2); border-radius:calc(var(--ccb-rad) * 0.5); background:var(--cs-warm); }
+  .more { font-size:var(--ccb-font-xs); color:var(--cs-muted); padding-left:min(var(--ccb-edge-x), calc(var(--ccb-space) * 1)); }
+
+  /* 3. load average */
+  .ltab { width:100%; border-collapse:collapse; font-size:var(--ccb-font-md); }
+  .ltab th { font-size:var(--ccb-font-xs); font-weight:500; color:var(--cs-muted); text-align:right; padding:0 0 var(--ccb-space); border-bottom:var(--ccb-stroke) solid var(--cs-line); white-space:nowrap; }
+  .ltab td { padding:calc(var(--ccb-space) * 1.5) 0; text-align:right; border-bottom:var(--ccb-stroke) solid var(--cs-line); white-space:nowrap; }
+  .ltab tr:last-child td { border-bottom:0; }
+  .ltab th:first-child, .ltab td:first-child { text-align:left; }
+  .ltab td:first-child { color:var(--cs-muted); }
+  .ltab td.raw { font-weight:600; padding-right:calc(var(--ccb-space) * 4); }
+  .pill { display:inline-flex; align-items:center; gap:calc(var(--ccb-space) * 1.5); min-width:calc(var(--ccb-space) * 17); justify-content:flex-end;
+    padding:calc(var(--ccb-space) * 0.5) calc(var(--ccb-space) * 2); border-radius:999px; font-weight:650; background:var(--cs-hover); transition:background .3s ease, color .3s ease; }
+  .pill::before { content:""; width:calc(var(--ccb-dot) * 0.75); height:calc(var(--ccb-dot) * 0.75); border-radius:50%; background:currentColor; }
+  .pill.good { color:var(--cs-good); background:color-mix(in srgb, var(--cs-good) 14%, transparent); }
+  .pill.warn { color:var(--cs-warm-text); background:color-mix(in srgb, var(--cs-warm) 16%, transparent); }
+  .pill.bad { color:var(--cs-bad); background:color-mix(in srgb, var(--cs-bad) 15%, transparent); }
+  .pill.none { color:var(--cs-muted); }
+  .pill.none::before { display:none; }
+  .lkey { display:flex; flex-wrap:wrap; gap:var(--ccb-space) calc(var(--ccb-space) * 3); font-size:var(--ccb-font-2xs); color:var(--cs-muted); }
+  .lkey span { display:inline-flex; align-items:center; gap:var(--ccb-space); white-space:nowrap; }
+  .lkey span::before { content:""; width:calc(var(--ccb-dot) * 0.75); height:calc(var(--ccb-dot) * 0.75); border-radius:50%; background:var(--k); }
+  .lkey .good { --k:var(--cs-good); } .lkey .warn { --k:var(--cs-warm); } .lkey .bad { --k:var(--cs-bad); }
+  /* compact load: three cells */
+  .lcells { display:grid; grid-template-columns:repeat(auto-fit, minmax(calc(var(--ccb-space) * 18), 1fr)); gap:calc(var(--ccb-space) * 2); }
+  .lc { min-width:0; display:flex; flex-direction:column; gap:calc(var(--ccb-space) * 0.5); }
+  .lc .lw { font-size:var(--ccb-font-xs); color:var(--cs-muted); white-space:nowrap; }
+  .lc .pill { min-width:0; align-self:flex-start; font-size:var(--ccb-font-sm); }
+  .lc .lr { font-size:var(--ccb-font-xs); color:var(--cs-muted); white-space:nowrap; }
+
+  /* empty / waiting */
+  .empty { display:flex; flex-direction:column; gap:calc(var(--ccb-space) * 2.5); }
+  .empty .sbar { opacity:.5; }
+  .empty p { margin:0; font-size:var(--ccb-font-md); color:var(--cs-muted); }
+
+  /* tiny: the key number */
+  .tiny { flex:1 1 auto; display:flex; flex-direction:column; justify-content:safe center; gap:calc(var(--ccb-space) * 1.25); min-height:0; min-width:0; }
+  .tiny > * { flex:none; min-width:0; }
+  .tl { display:flex; align-items:center; gap:calc(var(--ccb-space) * 1.5); font-size:var(--ccb-font-sm); color:var(--cs-muted); padding-right:44px /* fixed px: room for the corner controls of the app */; }
+  .tl span:last-child { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .tk { font-size:var(--ccb-font-xs); font-weight:600; letter-spacing:.04em; color:var(--cs-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .big { font-size:calc(var(--ccb-font-hero) * 1.1); line-height:1; font-weight:700; letter-spacing:-.02em; white-space:nowrap; }
+  .big small { font-size:calc((var(--ccb-font-lg) + var(--ccb-font-xl)) / 2); font-weight:650; margin-left:calc(var(--ccb-space) * 0.5); color:var(--cs-muted); }
+  .tiny .sbar { height:calc(var(--ccb-space) * 1.5); }
+  .ts { font-size:calc((var(--ccb-font-sm) + var(--ccb-font-md)) / 2); color:var(--cs-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .ts b { font-weight:650; color:var(--cs-text); }
+  .ts b.good { color:var(--cs-good); } .ts b.warn { color:var(--cs-warm-text); } .ts b.bad { color:var(--cs-bad); }
+  .tx { display:flex; flex-direction:column; gap:calc(var(--ccb-space) * 1.5); margin-top:calc(var(--ccb-space) * 1.5); padding-top:calc(var(--ccb-space) * 2); border-top:var(--ccb-stroke) solid var(--cs-line); }
+  .tr { display:flex; align-items:baseline; gap:calc(var(--ccb-space) * 2); font-size:var(--ccb-font-sm); min-width:0; }
+  .tr span { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--cs-muted); font-family:ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .tr b { flex:none; font-weight:650; }
+  .tr b.hot { color:var(--cs-warm-text); }
+  .cs.tight .tk { display:none; }
+  .cs.tight .big { font-size:calc((var(--ccb-font-num) + var(--ccb-font-hero)) / 2); }
+  .cs.tight .tiny { gap:calc(var(--ccb-space) * 0.75); }
+</style>
+<div class="cs" id="cs" role="group" aria-label="CPU 快照"></div>
+<script>
+(function () {
+  const root = document.getElementById('cs');
+  const N = (x) => (typeof x === 'number' && isFinite(x) ? x : typeof x === 'string' && x.trim() !== '' && isFinite(+x) ? +x : null);
+  const str = (v) => String(v == null ? '' : v);
+  const f1 = (v) => (Math.round(v * 10) / 10).toFixed(1);
+  const f2 = (v) => v.toFixed(v >= 100 ? 0 : v >= 10 ? 1 : 2);
+  const pctLabel = (v) => (v >= 1000 ? String(Math.round(v)) : f1(v)) + '%';
+  const loadTone = (r) => (r == null ? 'none' : r <= 1 ? 'good' : r <= 2 ? 'warn' : 'bad');
+  const WINDOWS = ['1 分鐘', '5 分鐘', '15 分鐘'];
+
+  // ---------- keyed DOM patcher (as in host-load): built once, later data changes only what differs ----------
+  function E(tag, a) {
+    const kids = [];
+    const add = (x) => {
+      if (x == null || x === false || x === '') return;
+      if (Array.isArray(x)) x.forEach(add);
+      else kids.push(typeof x === 'object' ? x : String(x));
+    };
+    for (let i = 2; i < arguments.length; i++) add(arguments[i]);
+    return { tag, k: a && a.k != null ? 'k:' + a.k : null, c: (a && a.c) || '', t: (a && a.t) || '', s: (a && a.s) || null, kids };
+  }
+  function makeNode(v, key) {
+    if (typeof v === 'string') { const n = document.createTextNode(v); n.__k = key; return n; }
+    const n = document.createElement(v.tag);
+    n.__k = key; n.__tag = v.tag; n.__p = { c: '', t: '', s: null };
+    updateNode(n, v);
+    return n;
+  }
+  function updateNode(n, v) {
+    const p = n.__p;
+    if (p.c !== v.c) { if (v.c) n.className = v.c; else n.removeAttribute('class'); }
+    if (p.t !== v.t) { if (v.t) n.title = v.t; else n.removeAttribute('title'); }
+    const os = p.s || {}, ns = v.s || {};
+    for (const k in ns) if (os[k] !== ns[k]) n.style.setProperty(k, ns[k]);
+    for (const k in os) if (!(k in ns)) n.style.removeProperty(k);
+    n.__p = { c: v.c, t: v.t, s: v.s };
+    patchKids(n, v.kids);
+  }
+  function patchKids(parent, kids) {
+    const have = new Map();
+    for (let n = parent.firstChild; n; n = n.nextSibling) if (n.__k != null) have.set(n.__k, n);
+    const count = {};
+    let cur = parent.firstChild;
+    kids.forEach((v) => {
+      const tag = typeof v === 'string' ? '#text' : v.tag;
+      const key = (typeof v !== 'string' && v.k) || (count[tag] = (count[tag] || 0) + 1, 'a:' + tag + count[tag]);
+      let n = have.get(key);
+      if (n && (typeof v === 'string' ? n.nodeType !== 3 : n.__tag !== v.tag)) n = null;
+      if (n) {
+        have.delete(key);
+        if (typeof v === 'string') { if (n.nodeValue !== v) n.nodeValue = v; } else updateNode(n, v);
+      } else n = makeNode(v, key);
+      if (n === cur) cur = cur.nextSibling;
+      else parent.insertBefore(n, cur);
+    });
+    while (cur) { const next = cur.nextSibling; parent.removeChild(cur); cur = next; }
+  }
+  function uniq() { const seen = {}; return (k) => { k = str(k); seen[k] = (seen[k] || 0) + 1; return seen[k] > 1 ? k + '#' + seen[k] : k; }; }
+
+  // ---------- normalise ----------
+  function normSplit(s) {
+    if (!s || typeof s !== 'object') return null;
+    let u = N(s.user != null ? s.user : s.usr), y = N(s.sys != null ? s.sys : s.system), i = N(s.idle);
+    if (u == null && y == null && i == null) return null;
+    u = Math.max(0, u || 0); y = Math.max(0, y || 0);
+    if (i == null) i = Math.max(0, 100 - u - y);
+    i = Math.max(0, i);
+    const sum = u + y + i;
+    if (!(sum > 0)) return null;
+    // scale to 100 and round to tenths so the three labels add up to exactly 100.0
+    const U = Math.round((u / sum) * 1000), Y = Math.round((y / sum) * 1000);
+    const I = Math.max(0, 1000 - U - Y);
+    return { user: U / 10, sys: Y / 10, idle: I / 10, busy: (U + Y) / 10 };
+  }
+  function norm(d) {
+    if (d == null) return { loading: true };
+    if (typeof d === 'string') { try { d = JSON.parse(d); } catch (e) { return { error: d.trim() || null }; } }
+    if (!d || typeof d !== 'object') return {};
+    const cores = N(d.cores) > 0 ? N(d.cores) : null;
+    const procs = (Array.isArray(d.processes) ? d.processes : [])
+      .filter((p) => p && (p.name != null || p.cmd != null) && N(p.cpu != null ? p.cpu : p.value) != null)
+      .map((p) => ({ name: str(p.name != null ? p.name : p.cmd), cpu: Math.max(0, N(p.cpu != null ? p.cpu : p.value)) }))
+      .sort((a, b) => b.cpu - a.cpu);
+    let load = Array.isArray(d.load) ? d.load : N(d.load) != null ? [d.load] : [];
+    load = load.map((l, i) => {
+      const v = N(l && typeof l === 'object' ? l.value : l);
+      if (v == null) return null;
+      const w = l && typeof l === 'object' && l.window != null ? str(l.window) : WINDOWS[i] || '#' + (i + 1);
+      return { window: w, value: v, per: cores ? v / cores : null };
+    }).filter(Boolean);
+    return {
+      title: typeof d.title === 'string' && d.title.trim() ? d.title : null,
+      cores, split: normSplit(d.split), procs, load,
+      unit: typeof d.unit === 'string' && d.unit.trim() ? d.unit : '%CPU',
+      error: typeof d.error === 'string' ? d.error : null,
+    };
+  }
+  const isEmpty = (d) => !d.split && !(d.procs && d.procs.length) && !(d.load && d.load.length);
+  function overall(d) { // status tone: load per core of the shortest window, else busy %
+    if (d.load && d.load.length && d.load[0].per != null) return loadTone(d.load[0].per);
+    if (d.split) return d.split.busy >= 90 ? 'bad' : d.split.busy >= 70 ? 'warn' : 'good';
+    return 'none';
+  }
+
+  // ---------- pieces ----------
+  function sbar(sp) {
+    return E('div', { k: 'sbar', c: 'sbar', t: '使用者 ' + f1(sp.user) + '% · 系統 ' + f1(sp.sys) + '% · 閒置 ' + f1(sp.idle) + '%' },
+      ['user', 'sys', 'idle'].map((n) => E('div', { k: n, c: 'seg ' + n + (sp[n] > 0 ? '' : ' zero'), s: n === 'idle' ? null : { width: sp[n] + '%' } })));
+  }
+  function splitSec(d, mode) {
+    const sp = d.split;
+    const lg = (n, zh, en) => E('div', { k: n, c: 'lg ' + n }, E('span', { c: 'ln' }, zh, E('i', null, en)), E('span', { c: 'lv' }, f1(sp[n]), E('small', null, '%')));
+    const compact = mode === 'compact';
+    return E('section', { k: 'split', c: 'sec sec-split' + (compact ? ' compact' : '') },
+      compact ? null : E('div', { k: 'sh', c: 'sh' }, E('span', null, '整體使用率')),
+      E('div', { k: 'kpi', c: 'kpi' }, E('b', null, f1(sp.busy), E('small', null, '%')), E('span', null, '忙碌（使用者 + 系統）')),
+      sbar(sp),
+      E('div', { k: 'legend', c: 'legend' }, lg('user', '使用者', 'user'), lg('sys', '系統', 'sys'), lg('idle', '閒置', 'idle')));
+  }
+  function niceScale(max) {
+    const m = Math.max(100, max);
+    const steps = [25, 50, 100, 200, 250, 500, 1000, 2000, 2500, 5000, 10000];
+    const step = steps.find((s) => m / s <= 5) || Math.pow(10, Math.ceil(Math.log10(m / 5)));
+    return { scale: Math.ceil(m / step - 1e-9) * step, step };
+  }
+  function procsSec(d, n, lean) {
+    const all = d.procs;
+    const rows = all.slice(0, n);
+    const { scale, step } = niceScale(all.length ? all[0].cpu : 100);
+    const x = (v) => String(Math.min(1, v / scale));
+    const ticks = [];
+    for (let v = 0; v <= scale + 1e-9; v += step) ticks.push(v);
+    const key = uniq();
+    const head = rows.length < all.length ? '前 ' + rows.length + ' / 共 ' + all.length + ' 個' : all.length + ' 個程序';
+    const capL = [E('b', { k: 'u' }, d.unit), '（單核 = 100%）'];
+    if (d.cores) capL.push(' · ' + d.cores + ' 核，滿載 = ' + d.cores * 100 + '%');
+    // lean (Board, short tiles): the unit and core count move into the section header, no caption line
+    const leanHead = d.unit + (d.cores ? ' · ' + d.cores + ' 核，滿載 = ' + d.cores * 100 + '%' : '（單核 = 100%）');
+    return E('section', { k: 'procs', c: 'sec sec-procs' },
+      E('div', { k: 'sh', c: 'sh' }, E('span', null, '程序排行'), E('span', { t: lean ? head : '' }, lean ? leanHead : head)),
+      E('div', { k: 'rank', c: 'rank', s: { '--r': x(100) } },
+        E('div', { k: 'mark', c: 'rrow mark' }, E('div', null), E('div', { c: 'trk' }, E('span', { k: 'ref', c: 'at', s: { '--x': x(100) } }, '1 核 100%'))),
+        E('div', { k: 'plot', c: 'plot' },
+          E('div', { k: 'grid', c: 'lines' }, ticks.map((v) => E('span', { k: 'g' + v, c: 'at' + (v === 0 ? ' zero' : ''), s: { '--x': x(v) } }))),
+          rows.map((p) => {
+            const hot = p.cpu > 50 ? ' hot' : '';
+            return E('div', { k: 'p:' + key(p.name), c: 'rrow proc', t: p.name + '：' + pctLabel(p.cpu) + (d.cores ? '（約 ' + (p.cpu / 100).toFixed(1) + ' 核）' : '') },
+              E('div', { c: 'pn' }, p.name),
+              E('div', { c: 'trk' }, E('div', { c: 'bar' + hot, s: { '--x': x(p.cpu) } }), E('span', { c: 'val' + hot, s: { '--x': x(p.cpu) } }, pctLabel(p.cpu))));
+          }),
+          E('div', { k: 'ref', c: 'lines over' }, E('span', { c: 'at', s: { '--x': x(100) } }))),
+        E('div', { k: 'axis', c: 'rrow axis' }, E('div', null), E('div', { c: 'trk' }, ticks.map((v, i) => {
+          const major = v === 0 || v === 100 || i === ticks.length - 1;
+          return E('span', { k: 't' + v, c: 'at' + (i === 0 ? ' first' : '') + (v === 100 ? ' ref' : '') + (major ? '' : ' minor'), s: { '--x': x(v) } }, v === 0 ? '0' : v + '%');
+        })))),
+      lean ? null : E('div', { k: 'cap', c: 'cap' }, E('span', { k: 'l' }, capL), E('span', { k: 'r', c: 'ok' }, '> 50% 暖色')));
+  }
+  function loadSec(d, mode) {
+    const key = uniq();
+    const perTxt = (l) => (l.per == null ? '–' : l.per.toFixed(2));
+    const pill = (l) => E('span', { c: 'pill ' + loadTone(l.per) }, perTxt(l));
+    const head = d.cores ? '每核 = 負載 ÷ ' + d.cores + ' 核' : '未提供核心數，無法算每核';
+    if (mode === 'line') {
+      return E('section', { k: 'load', c: 'sec sec-load' },
+        E('div', { k: 'sh', c: 'sh' }, E('span', null, '平均負載'), E('span', null, d.cores ? '每核 = 負載 ÷ ' + d.cores : '')),
+        E('div', { k: 'cells', c: 'lcells' }, d.load.map((l) => E('div', { k: 'c:' + key(l.window), c: 'lc' },
+          E('span', { c: 'lw' }, l.window), pill(l), E('span', { c: 'lr' }, '負載 ' + l.value.toFixed(2))))));
+    }
+    return E('section', { k: 'load', c: 'sec sec-load' },
+      E('div', { k: 'sh', c: 'sh' }, E('span', null, '平均負載'), E('span', null, head)),
+      E('table', { k: 'tab', c: 'ltab' },
+        E('thead', { k: 'h' }, E('tr', null, E('th', null, '時間窗'), E('th', null, '負載'), E('th', null, '每核負載'))),
+        E('tbody', { k: 'b' }, d.load.map((l) => E('tr', { k: 'r:' + key(l.window) },
+          E('td', null, l.window), E('td', { c: 'raw' }, l.value.toFixed(2)), E('td', null, pill(l)))))),
+      d.cores ? E('div', { k: 'key', c: 'lkey' }, E('span', { c: 'good' }, '≤ 1 正常'), E('span', { c: 'warn' }, '1–2 偏高'), E('span', { c: 'bad' }, '> 2 過載')) : null);
+  }
+  function header(d, loadInHead) {
+    const title = d.title || 'CPU 快照';
+    const sub = [];
+    const add = (...x) => { if (sub.length) sub.push(' · '); sub.push(...x); };
+    if (d.cores) add(d.cores + ' 核');
+    const l0 = d.load && d.load[0];
+    if (loadInHead && l0) add(l0.per != null ? '每核 ' : '負載 ', E('b', { k: 'ld', c: loadTone(l0.per) }, (l0.per != null ? l0.per : l0.value).toFixed(2)));
+    if (d.loading) add('等待資料');
+    return E('div', { k: 'hd', c: 'cs-hd' }, E('span', { c: 'dot ' + overall(d) }), E('span', { c: 'cs-title', t: title }, title),
+      sub.length ? E('span', { c: 'cs-sub' }, sub) : null);
+  }
+  function build(d, o) {
+    const out = [header(d, !o.load)];
+    if (isEmpty(d)) {
+      const msg = d.loading ? '等待 CPU 資料…' : d.error || '這次快照沒有 CPU 資料。';
+      out.push(E('div', { k: 'empty', c: 'empty' }, sbar({ user: 0, sys: 0, idle: 100 }), E('p', null, msg)));
+      return out;
+    }
+    const parts = [];
+    if (d.split && o.split) parts.push(splitSec(d, o.split));
+    if (d.procs.length && o.procs) parts.push(procsSec(d, o.procs, o.lean));
+    if (d.load.length && o.load) parts.push(loadSec(d, o.load));
+    const two = parts.length === 3 || (parts.length === 2 && d.procs.length && o.procs);
+    out.push(E('div', { k: 'body', c: 'cs-body' + (two ? ' two' : '') + (two && !(d.split && o.split) ? ' ns' : '') }, parts));
+    return out;
+  }
+  function tiny(d, extra) {
+    const title = d.title || 'CPU 快照';
+    const tl = E('div', { k: 'tl', c: 'tl' }, E('span', { c: 'dot ' + overall(d) }), E('span', { t: title }, title));
+    if (isEmpty(d)) {
+      const msg = d.loading ? '等待 CPU 資料…' : d.error || '沒有資料';
+      return E('div', { k: 'tiny', c: 'tiny' }, tl, E('div', { k: 'big', c: 'big muted' }, '–'), E('div', { k: 'sub', c: 'ts', t: msg }, msg));
+    }
+    const l0 = d.load[0];
+    const top = d.procs[0];
+    let label, big, unit = '%';
+    if (d.split) { label = 'CPU 忙碌'; big = String(Math.round(d.split.busy)); }
+    else if (l0 && l0.per != null) { label = l0.window + ' 每核負載'; big = l0.per.toFixed(2); unit = ''; }
+    else if (l0) { label = l0.window + ' 負載'; big = l0.value.toFixed(2); unit = ''; }
+    else { label = top.name; big = top.cpu >= 1000 ? String(Math.round(top.cpu)) : f1(top.cpu); }
+    const sub = [];
+    if (d.split && l0 && l0.per != null) sub.push('每核 ', E('b', { k: 'per', c: loadTone(l0.per) }, l0.per.toFixed(2)));
+    else if (d.split && l0) sub.push('負載 ', E('b', { k: 'raw' }, l0.value.toFixed(2)));
+    if (top && (d.split || l0)) sub.push(sub.length ? ' · ' : '', top.name + ' ', E('b', { k: 'top' }, pctLabel(top.cpu)));
+    let ex = null;
+    if (extra) {
+      const key = uniq();
+      const items = d.procs.slice(d.split || l0 ? 0 : 1, extra).map((p) => E('div', { k: 'p:' + key(p.name), c: 'tr', t: p.name },
+        E('span', null, p.name), E('b', { c: p.cpu > 50 ? 'hot' : '' }, pctLabel(p.cpu))));
+      if (items.length) ex = E('div', { k: 'extra', c: 'tx' }, items);
+    }
+    return E('div', { k: 'tiny', c: 'tiny' }, tl, E('div', { k: 'tk', c: 'tk', t: label }, label),
+      E('div', { k: 'big', c: 'big' }, big, unit ? E('small', null, unit) : null),
+      d.split ? sbar(d.split) : null,
+      sub.length ? E('div', { k: 'sub', c: 'ts' }, sub) : null, ex);
+  }
+
+  function status(d) {
+    if (!window.ccb || !ccb.setStatus || d.loading) return;
+    if (isEmpty(d)) { ccb.setStatus(d.error ? { text: 'error', tone: 'bad' } : null); return; }
+    const t = overall(d);
+    const tone = t === 'bad' ? 'bad' : t === 'warn' ? 'warning' : t === 'good' ? 'good' : 'neutral';
+    const l0 = d.load[0];
+    let text;
+    if (d.split) text = '忙碌 ' + Math.round(d.split.busy) + '%';
+    else if (l0 && l0.per != null) text = '每核 ' + l0.per.toFixed(2);
+    else if (l0) text = '負載 ' + l0.value.toFixed(2);
+    else text = d.procs[0].name.slice(0, 8) + ' ' + Math.round(d.procs[0].cpu) + '%';
+    ccb.setStatus({ text, tone });
+  }
+
+  // ---------- render: chat / pinned = everything; Board = richest level that fits the tile ----------
+  const FULL = { split: 'full', procs: 12, load: 'table' };
+  const LEVELS = [FULL, { split: 'full', procs: 5, load: 'table' }, { split: 'full', procs: 3, load: 'table' },
+    { split: 'compact', procs: 5, load: 'line', lean: 1 }, { split: 'compact', procs: 3, load: 'line', lean: 1 }, { split: 'compact', procs: 3, load: 0, lean: 1 },
+    { split: 'compact', procs: 2, load: 'line', lean: 1 }, { split: 'compact', procs: 2, load: 0, lean: 1 }, { split: 'compact', procs: 0, load: 'line' },
+    { split: 'compact', procs: 1, load: 0, lean: 1 }];
+  let data = norm(null);
+  const surface = () => (window.ccb && ccb.surface) || document.documentElement.getAttribute('data-surface') || 'chat';
+  function setRootClass(extra) { const c = 'cs' + (extra ? ' ' + extra : ''); if (root.className !== c) root.className = c; }
+  function render() {
+    if (surface() !== 'board') { setRootClass(''); patchKids(root, build(data, FULL)); placeLabels(); return; }
+    const w = root.clientWidth || 300, h = root.clientHeight;
+    const tiers = [];
+    if (w >= 220 && h >= 170) LEVELS.forEach((o) => tiers.push({ o }));
+    for (let extra = 5; extra >= 0; extra--) tiers.push({ tiny: extra });
+    tiers.push({ tiny: 0, tight: 1 });
+    // always search from the richest level: all synchronous in one frame, so nothing flickers, and a level picked
+    // while the frame was still settling (fonts, first size) never sticks
+    const fits = () => {
+      if (root.scrollHeight > root.clientHeight + 1 || root.scrollWidth > root.clientWidth + 1) return false;
+      const t = root.querySelector('.tiny'); // the tiny view may overflow into the card's padding; that counts as not fitting
+      return !t || t.scrollHeight <= t.clientHeight + 1;
+    };
+    for (let i = 0; i < tiers.length; i++) {
+      const t = tiers[i];
+      setRootClass(t.tight ? 'tight' : '');
+      patchKids(root, t.o ? build(data, t.o) : [tiny(data, t.tiny)]);
+      if (t.tight || fits()) break;
+    }
+    placeLabels();
+  }
+  // labels that would cross the dashed 100% line go inside their bar (measured from the target positions, not mid-transition)
+  function placeLabels() {
+    const ref = root.querySelector('.lines.over .at');
+    if (!ref) return;
+    const fr = parseFloat(ref.style.getPropertyValue('--x'));
+    const refPx = parseFloat(getComputedStyle(ref).left);
+    if (!(fr > 0) || !isFinite(refPx)) return;
+    const span = refPx / fr;
+    root.querySelectorAll('.proc .val').forEach((v) => {
+      const bx = span * parseFloat(v.style.getPropertyValue('--x'));
+      const w = v.scrollWidth;
+      const cross = bx < refPx - 1 && bx + w + 8 > refPx - 3;
+      const inside = cross && bx >= w + 12;
+      const past = cross && !inside;
+      if (inside !== v.hasAttribute('data-in')) { if (inside) v.setAttribute('data-in', ''); else v.removeAttribute('data-in'); }
+      if (past !== v.hasAttribute('data-past')) { if (past) v.setAttribute('data-past', ''); else v.removeAttribute('data-past'); }
+    });
+  }
+  function setData(raw) {
+    data = norm(raw);
+    render();
+    try { status(data); } catch (e) { /* the chip is optional */ }
+  }
+
+  setData(window.ccb ? ccb.data : null);
+  if (window.ccb && ccb.onData) ccb.onData((d) => setData(d));
+  if (window.ccb && ccb.onSize) ccb.onSize(() => render());
+  else window.addEventListener('resize', render);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => render());
+  requestAnimationFrame(() => render());
+})();
+</script>

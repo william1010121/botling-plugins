@@ -1,65 +1,70 @@
 <meta name="ccb-kit" content="1">
 <style>
+  /* ccb-layout:start — copied from ccb-components/layout.css by scripts/sync-layout.py; edit there, not here */
+:root{--ccb-space:var(--ccb-density-space, 4px);--ccb-rad:var(--ccb-density-radius, 4px);--ccb-edge-y:calc(var(--ccb-space) * 1.5);--ccb-edge-x:calc(var(--ccb-space) * 3);--ccb-stroke:1px;--ccb-tap:44px;--ccb-line:var(--ccb-density-line, 1.4);--ccb-font-2xs:10px;--ccb-font-xs:11px;--ccb-font-sm:12px;--ccb-font-md:13px;--ccb-font-base:14px;--ccb-font-lg:16px;--ccb-font-xl:20px;--ccb-font-num:28px;--ccb-font-hero:40px;--ccb-gridline:1px;--ccb-bar:18px;--ccb-row-h:30px;--ccb-chart-h:132px;--ccb-plot-h:200px;--ccb-meter:5px;--ccb-dot:8px;--ccb-list-row:24px}
+html[data-surface="chat"]{--ccb-edge-x:0px}
+/* ccb-layout:end */
   html[data-surface="board"], html[data-surface="board"] body, html[data-surface="board"] #app { height:100%; margin:0; }
-  .ck-card { --ccb-pad:12px; }
+  .ck-card { --ccb-pad:calc(var(--ccb-space) * 3); }
+  .ccb-card.ck-card { padding-block:var(--ccb-edge-y); padding-inline:min(var(--ccb-edge-x), var(--ccb-pad)); }
   html[data-surface="board"] .ck-card { height:100%; }
-  .ck { display:flex; flex-direction:column; gap:10px; width:100%; min-width:0; color:var(--text); font-size:14px; line-height:1.4; }
+  .ck { display:flex; flex-direction:column; gap:calc(var(--ccb-space) * 2.5); width:100%; min-width:0; color:var(--text); font-size:var(--ccb-font-base); line-height:var(--ccb-line); }
   .ck > * { flex:none; min-width:0; margin:0; }
 
-  .ck-title { font-size:16px; font-weight:600; overflow-wrap:anywhere; }
-  .ck-question { font-size:14px; overflow-wrap:anywhere; }
+  .ck-title { font-size:var(--ccb-font-lg); font-weight:600; overflow-wrap:anywhere; }
+  .ck-question { font-size:var(--ccb-font-base); overflow-wrap:anywhere; }
 
   /* Multiple-choice buttons: label, then the description small and muted, "Selected" at the right edge */
-  .ck-options { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap:6px; }
+  .ck-options { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, calc(var(--ccb-space) * 60)), 1fr)); gap:calc(var(--ccb-space) * 1.5); }
   .ck-opt {
-    position:relative; width:100%; min-height:44px; padding:8px 12px; box-sizing:border-box;
-    display:flex; flex-wrap:wrap; align-items:center; column-gap:8px; row-gap:2px;
-    border:1px solid var(--border); border-radius:10px; background:var(--raised);
+    position:relative; width:100%; min-height:var(--ccb-tap); padding:calc(var(--ccb-space) * 2) calc(var(--ccb-space) * 3); box-sizing:border-box;
+    display:flex; flex-wrap:wrap; align-items:center; column-gap:calc(var(--ccb-space) * 2); row-gap:calc(var(--ccb-space) * .5);
+    border:var(--ccb-stroke) solid var(--border); border-radius:calc(var(--ccb-rad) * 1.25); background:var(--raised);
     color:var(--text); font:inherit; text-align:left; cursor:pointer;
     transition:background .15s, border-color .15s, opacity .15s, transform .08s;
   }
   .ck-opt:hover:not(:disabled) { background:var(--hover); }
   .ck-opt:active:not(:disabled) { transform:scale(.995); }
-  .ck-opt:focus-visible { outline:2px solid var(--blue); outline-offset:2px; }
+  .ck-opt:focus-visible { outline:calc(var(--ccb-stroke) * 2) solid var(--blue); outline-offset:calc(var(--ccb-stroke) * 2); }
   .ck-opt:disabled { cursor:default; color:var(--text); }
   .ck-opt.is-chosen { border-color:var(--blue); background:var(--selected); }
   .ck-opt.is-dim { opacity:.55; }
-  .ck-opt-label { font-size:14px; font-weight:500; overflow-wrap:anywhere; min-width:0; }
-  .ck-opt-desc { font-size:12px; color:var(--muted); overflow-wrap:anywhere; min-width:0; }
-  .ck-chosen { margin-left:auto; font-size:12px; font-weight:600; color:var(--blue); white-space:nowrap; }
+  .ck-opt-label { font-size:var(--ccb-font-base); font-weight:500; overflow-wrap:anywhere; min-width:0; }
+  .ck-opt-desc { font-size:var(--ccb-font-sm); color:var(--muted); overflow-wrap:anywhere; min-width:0; }
+  .ck-chosen { margin-left:auto; font-size:var(--ccb-font-sm); font-weight:600; color:var(--blue); white-space:nowrap; }
 
   /* Custom answer (Other): the input and Submit share one height */
-  .ck-other { display:flex; flex-wrap:wrap; gap:6px; }
+  .ck-other { display:flex; flex-wrap:wrap; gap:calc(var(--ccb-space) * 1.5); }
   .ck-input {
-    flex:1 1 120px; width:0; min-width:0; min-height:44px; padding:8px 12px; box-sizing:border-box;
-    border:1px solid var(--border); border-radius:10px; background:var(--raised);
-    color:var(--text); font:inherit; font-size:14px;
+    flex:1 1 calc(var(--ccb-space) * 30); width:0; min-width:0; min-height:var(--ccb-tap); padding:calc(var(--ccb-space) * 2) calc(var(--ccb-space) * 3); box-sizing:border-box;
+    border:var(--ccb-stroke) solid var(--border); border-radius:calc(var(--ccb-rad) * 1.25); background:var(--raised);
+    color:var(--text); font:inherit; font-size:var(--ccb-font-base);
   }
   .ck-input::placeholder { color:var(--muted); }
   .ck-input:focus { outline:none; border-color:var(--blue); background:var(--selected); }
-  .ck-input:focus-visible { outline:2px solid var(--blue); outline-offset:1px; }
+  .ck-input:focus-visible { outline:calc(var(--ccb-stroke) * 2) solid var(--blue); outline-offset:var(--ccb-stroke); }
   .ck-input:disabled { opacity:.55; cursor:default; }
-  .ccb-button.ck-submit { flex:1 0 auto; min-height:44px; padding:0 16px; font-size:13px; }
-  .ccb-button.ck-submit:focus-visible { outline:2px solid var(--text); outline-offset:2px; }
-  .ck-result { padding:6px 10px; border-left:2px solid var(--blue); font-size:13px; overflow-wrap:anywhere; }
+  .ccb-button.ck-submit { flex:1 0 auto; min-height:var(--ccb-tap); padding:0 calc(var(--ccb-space) * 4); font-size:var(--ccb-font-md); }
+  .ccb-button.ck-submit:focus-visible { outline:calc(var(--ccb-stroke) * 2) solid var(--text); outline-offset:calc(var(--ccb-stroke) * 2); }
+  .ck-result { padding:calc(var(--ccb-space) * 1.5) calc(var(--ccb-space) * 2.5); border-left:calc(var(--ccb-stroke) * 2) solid var(--blue); font-size:var(--ccb-font-md); overflow-wrap:anywhere; }
 
   /* Data cards: compact, the note in small muted text; a suggested one is orange with a tag */
-  .ck-cards { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 120px), 1fr)); gap:6px; }
+  .ck-cards { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, calc(var(--ccb-space) * 30)), 1fr)); gap:calc(var(--ccb-space) * 1.5); }
   .ck-dcard {
-    min-width:0; padding:7px 10px; display:flex; flex-direction:column; gap:1px;
-    border:1px solid var(--border); border-radius:10px; background:var(--raised);
+    min-width:0; padding:calc(var(--ccb-space) * 2) calc(var(--ccb-space) * 2.5); display:flex; flex-direction:column; gap:calc(var(--ccb-space) * .25);
+    border:var(--ccb-stroke) solid var(--border); border-radius:calc(var(--ccb-rad) * 1.25); background:var(--raised);
   }
   .ck-dcard.is-suggest { border-color:var(--orange); }
   .ck-tag {
-    align-self:flex-start; margin-bottom:2px; padding:0 6px; border-radius:999px;
-    background:var(--orange); color:var(--on-orange, #1B1B1F); font-size:10px; font-weight:600; line-height:16px;
+    align-self:flex-start; margin-bottom:calc(var(--ccb-space) * .5); padding:0 calc(var(--ccb-space) * 1.5); border-radius:999px;
+    background:var(--orange); color:var(--on-orange, #1B1B1F); font-size:var(--ccb-font-2xs); font-weight:600; line-height:calc(var(--ccb-space) * 4);
   }
-  .ck-dlabel { font-size:11px; color:var(--muted); overflow-wrap:anywhere; }
-  .ck-dvalue { font-size:15px; font-weight:600; overflow-wrap:anywhere; }
-  .ck-dnote { font-size:11px; color:var(--muted); overflow-wrap:anywhere; }
+  .ck-dlabel { font-size:var(--ccb-font-xs); color:var(--muted); overflow-wrap:anywhere; }
+  .ck-dvalue { font-size:calc((var(--ccb-font-base) + var(--ccb-font-lg)) / 2); font-weight:600; overflow-wrap:anywhere; }
+  .ck-dnote { font-size:var(--ccb-font-xs); color:var(--muted); overflow-wrap:anywhere; }
 
   /* Short tile: tighter spacing; nothing is hidden, the tile scrolls */
-  @container ccb (max-height: 179px) { .ck { gap:6px; } .ck-title { font-size:14px; } }
+  @container ccb (max-height: 179px) { .ck { gap:calc(var(--ccb-space) * 1.5); } .ck-title { font-size:var(--ccb-font-base); } }
   /* One cell wide: descriptions wrap under the label, Submit takes the full row */
   @container ccb (max-width: 239px) {
     .ck-opt-label, .ck-opt-desc { flex:1 1 100%; }

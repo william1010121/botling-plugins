@@ -1,0 +1,552 @@
+<meta name="ccb-kit" content="1">
+<div class="card" id="root"></div>
+<style>
+/* ccb-layout:start — copied from ccb-components/layout.css by scripts/sync-layout.py; edit there, not here */
+:root{--ccb-space:var(--ccb-density-space, 4px);--ccb-rad:var(--ccb-density-radius, 4px);--ccb-edge-y:calc(var(--ccb-space) * 1.5);--ccb-edge-x:calc(var(--ccb-space) * 3);--ccb-stroke:1px;--ccb-tap:44px;--ccb-line:var(--ccb-density-line, 1.4);--ccb-font-2xs:10px;--ccb-font-xs:11px;--ccb-font-sm:12px;--ccb-font-md:13px;--ccb-font-base:14px;--ccb-font-lg:16px;--ccb-font-xl:20px;--ccb-font-num:28px;--ccb-font-hero:40px;--ccb-gridline:1px;--ccb-bar:18px;--ccb-row-h:30px;--ccb-chart-h:132px;--ccb-plot-h:200px;--ccb-meter:5px;--ccb-dot:8px;--ccb-list-row:24px}
+html[data-surface="chat"]{--ccb-edge-x:0px}
+/* ccb-layout:end */
+/* Theme: one set of semantic variables (T3 style), mapped onto the host's tokens. The ccb-kit marker above makes the frame inject
+   Botling's tokens (--text, --muted, --border, --blue, --orange, --green …) and set <html data-theme="dark|light">;
+   the literal values below are only fallbacks for a frame without them. Nothing else in this file names a colour
+   (a series' own "color" from the data is the one exception). Nothing here paints a background. */
+:root{
+  --t-background:var(--bubble,#1B1B1F);
+  --t-foreground:var(--text,#EDEDF0);
+  --t-muted-foreground:var(--muted,#A0A0A8);
+  --t-border:var(--border,#2E2E35);
+  --t-primary:var(--blue,#4C8DFF);
+  --t-destructive:var(--error,#FF8A80);
+  --t-chart-1:var(--blue,#4C8DFF);
+  --t-chart-2:var(--orange,#F2A64A);
+  --t-chart-3:var(--green,#4CC38A);
+  --t-chart-4:var(--claude,#D97757);
+  --t-chart-6:var(--faint,#8E8E96);
+  --t-chart-7:#B08CFF;
+  --t-popover:var(--popover,#26262C);
+  --t-shadow:0 6px 20px rgba(0,0,0,.45);
+}
+:root[data-theme="light"]{
+  --t-background:var(--bubble,#FFFFFF);
+  --t-foreground:var(--text,#1C1C1F);
+  --t-muted-foreground:var(--muted,#5F5F68);
+  --t-border:var(--border,#DADADF);
+  --t-primary:var(--blue,#2F6FE0);
+  --t-destructive:var(--error,#D0342C);
+  --t-chart-1:var(--blue,#2F6FE0);
+  --t-chart-2:var(--orange,#B26A00);
+  --t-chart-3:var(--green,#1E8A55);
+  --t-chart-4:var(--claude,#C2603F);
+  --t-chart-6:var(--faint,#7A7A83);
+  --t-chart-7:#7346D6;
+  --t-popover:var(--popover,#FFFFFF);
+  --t-shadow:0 6px 20px rgba(0,0,0,.14);
+}
+@media (prefers-color-scheme:light){:root:not([data-theme]){
+  --t-background:#FFFFFF;--t-foreground:#1C1C1F;--t-muted-foreground:#5F5F68;--t-border:#DADADF;--t-primary:#2F6FE0;--t-destructive:#D0342C;
+  --t-chart-1:#2F6FE0;--t-chart-2:#B26A00;--t-chart-3:#1E8A55;--t-chart-4:#C2603F;--t-chart-6:#7A7A83;--t-chart-7:#7346D6;--t-popover:#FFFFFF;--t-shadow:0 6px 20px rgba(0,0,0,.14);
+}}
+:root{
+  --t-muted:color-mix(in srgb,var(--t-foreground) 6%,transparent);
+  --t-radius:calc(var(--ccb-rad) * 2.5);
+  --t-font-sans:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif;
+  --t-font-mono:ui-monospace,"SF Mono",Menlo,monospace;
+}
+html,body,#ccb-root{margin:0;background:transparent}
+html[data-surface="board"],html[data-surface="board"] body{height:100%}
+*{box-sizing:border-box}
+/* frameless everywhere; in the chat it is exactly the reply's width (the bubble pads the sides), elsewhere a small inset */
+.card{border:0;background:none;border-radius:0;box-shadow:none;padding:var(--ccb-edge-y) var(--ccb-edge-x);min-width:0;color:var(--t-foreground);font:var(--ccb-font-md)/var(--ccb-line) var(--t-font-sans);-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+html[data-surface="board"] .card{height:100%;overflow:hidden}
+
+.gb{--axis:color-mix(in srgb,var(--t-foreground) 26%,transparent);--grid:var(--t-border);--whisker:color-mix(in srgb,var(--t-foreground) 72%,transparent);position:relative;display:flex;flex-direction:column;min-width:0}
+html[data-surface="board"] .gb{height:100%}
+.gb-title{font-size:calc((var(--ccb-font-base) + var(--ccb-font-lg)) / 2);font-weight:600;letter-spacing:-.01em;line-height:var(--ccb-line);margin:0}
+html[data-surface="board"] .gb-title{padding-right:28px /* fixed px: room for the app's corner controls */}
+.gb-sub{font-size:var(--ccb-font-sm);color:var(--t-muted-foreground);margin-top:calc(var(--ccb-space) * 0.5)}
+.gb-lg{display:flex;flex-wrap:wrap;align-items:center;gap:calc(var(--ccb-space) * 1.5) calc(var(--ccb-space) * 4);margin-top:calc(var(--ccb-space) * 3);font-size:var(--ccb-font-sm);color:var(--t-muted-foreground);line-height:calc(var(--ccb-line) * 0.9)}
+.gb > .gb-lg:first-child{margin-top:0}
+.gb-lg span{display:inline-flex;align-items:center;gap:calc(var(--ccb-space) * 1.5);white-space:nowrap;min-width:0}
+.gb-lg .s{color:var(--t-foreground)}
+.gb-lg i{flex:none;width:calc(var(--ccb-space) * 3);height:calc(var(--ccb-space) * 3);border-radius:calc(var(--ccb-rad) * 0.75);background:var(--c)}
+.gb-lg i.na{background:none;border:var(--ccb-stroke) dashed var(--t-muted-foreground)}
+.gb-lg i.eb{background:none;border-radius:0;position:relative;width:calc(var(--ccb-space) * 2.5)}
+.gb-lg i.eb::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:var(--ccb-stroke);background:var(--whisker)}
+.gb-lg i.eb::after{content:"";position:absolute;left:0;right:0;top:0;bottom:0;border-block:var(--ccb-stroke) solid var(--whisker)}
+.gb-lg .u{margin-left:auto}
+.gb-plot{position:relative;margin-top:calc(var(--ccb-space) * 2.5);min-height:0}
+html[data-surface="board"] .gb-plot{flex:1 1 0}
+html[data-surface="board"] .gb-plot svg{position:absolute;left:0;top:0}
+.gb-note{font-size:var(--ccb-font-sm);color:var(--t-muted-foreground);margin-top:calc(var(--ccb-space) * 3);padding-top:calc(var(--ccb-space) * 2.5);border-top:var(--ccb-stroke) solid var(--t-border);line-height:calc(var(--ccb-line) + 0.1)}
+
+/* the chart (SVG; geometry computed by the script, colours and type from the variables) */
+.gs{display:block;overflow:visible}
+.gs text{font:var(--ccb-font-2xs) var(--t-font-mono);fill:var(--t-muted-foreground)}
+.gs text.cat{font:500 var(--ccb-font-xs) var(--t-font-sans);fill:var(--t-foreground)}
+.gs text.grp{font:600 var(--ccb-font-xs) var(--t-font-sans);fill:var(--t-muted-foreground);letter-spacing:.02em}
+.gs text.v{font:600 var(--ccb-font-2xs) var(--t-font-sans);fill:var(--t-foreground)}
+.gs text.n{font:var(--ccb-font-2xs) var(--t-font-sans);fill:var(--t-muted-foreground)}
+.gs text.ni{font:600 var(--ccb-font-2xs) var(--t-font-sans)}
+.gs text.na{font:var(--ccb-font-2xs) var(--t-font-sans);fill:var(--t-muted-foreground)}
+.gs .gl{stroke:var(--grid)}
+.gs .ax{stroke:var(--axis)}
+.gs .sep{stroke:var(--axis)}
+.gs .br{stroke:var(--grid)}
+.gs .bar{transition:filter .15s}
+.gs .eb{stroke:var(--whisker);stroke-width:1.4;stroke-linecap:round;fill:none}
+.gs .nab{fill:var(--t-muted);stroke:var(--t-muted-foreground);stroke-width:1;stroke-dasharray:3 2.5}
+.gs .bg{transition:opacity .15s}
+.gs.act .bg:not(.on){opacity:.3}
+.gs .bg.on .bar{filter:brightness(1.1)}
+.gs .hit{fill:transparent;outline:none;cursor:default;-webkit-tap-highlight-color:transparent}
+.gs .hit:focus-visible{fill:color-mix(in srgb,var(--t-primary) 10%,transparent);stroke:var(--t-primary);stroke-width:2}
+
+/* tooltip */
+.tip{position:absolute;left:0;top:0;z-index:5;pointer-events:none;max-width:min(calc(var(--ccb-space) * 72),100%);padding:calc(var(--ccb-space) * 2) calc(var(--ccb-space) * 2.5);background:var(--t-popover);color:var(--t-foreground);border:var(--ccb-stroke) solid var(--t-border);border-radius:calc(var(--t-radius) * 0.8);box-shadow:var(--t-shadow);font-size:var(--ccb-font-sm);line-height:calc(var(--ccb-line) * 0.95);opacity:0;transform:translateY(calc(var(--ccb-space) * 0.5));transition:opacity .12s,transform .12s;overflow-wrap:anywhere}
+.tip.on{opacity:1;transform:none}
+.tip .tt{font-weight:600;margin-bottom:calc(var(--ccb-space) * 1)}
+.tip .tt small{font-weight:400;color:var(--t-muted-foreground);font-size:var(--ccb-font-xs);margin-left:var(--ccb-space)}
+.tip .ts{display:grid;grid-template-columns:auto 1fr auto;align-items:center;column-gap:calc(var(--ccb-space) * 1.5);white-space:nowrap;color:var(--t-muted-foreground);padding-block:calc(var(--ccb-space) * 0.25)}
+.tip .ts i{width:var(--ccb-dot);height:var(--ccb-dot);border-radius:calc(var(--ccb-rad) * 0.5);background:var(--c)}
+.tip .ts i.na{background:none;border:var(--ccb-stroke) dashed var(--t-muted-foreground)}
+.tip .ts b{font-weight:500;padding-left:calc(var(--ccb-space) * 3);text-align:right}
+.tip .ts b small{font-size:var(--ccb-font-xs);color:var(--t-muted-foreground);font-weight:400;margin-left:var(--ccb-space)}
+.tip .ts.on{color:var(--t-foreground)}
+.tip .ts.on b{font-weight:650}
+.tip .tu{color:var(--t-muted-foreground);font-size:var(--ccb-font-xs);margin-top:calc(var(--ccb-space) * 1)}
+
+/* tiny summary (about one Board cell) */
+.mini{display:none}
+
+/* error card: the one box with its own background */
+.err{border:var(--ccb-stroke) dashed var(--t-destructive);border-radius:var(--t-radius);padding:calc(var(--ccb-space) * 4);background:color-mix(in srgb,var(--t-destructive) 7%,transparent);font-size:var(--ccb-font-md);line-height:calc(var(--ccb-line) + 0.15)}
+.err b{color:var(--t-destructive);display:block;margin-bottom:calc(var(--ccb-space) * 0.5)}
+.err p{margin:calc(var(--ccb-space) * 1.5) 0 0;color:var(--t-muted-foreground);font-size:var(--ccb-font-sm)}
+.err code{font:calc((var(--ccb-font-xs) + var(--ccb-font-sm)) / 2)/calc(var(--ccb-line) + 0.1) var(--t-font-mono);background:var(--t-muted);border-radius:calc(var(--t-radius) * 0.4);padding:1px calc(var(--ccb-space) * 1.5);color:var(--t-foreground);word-break:break-all}
+
+/* a Board tile under ~340px high (2x2): the footnote and subtitle give their room to the plot */
+@container (max-height:340px){
+  html[data-surface="board"] .gb-sub,html[data-surface="board"] .gb-note{display:none}
+}
+/* short (a one-row-high Board tile): title, legend and the bars only */
+@container (max-height:210px){
+  .gb-sub,.gb-note,.gb-lg .u,.gb-lg .x{display:none}
+  .gb-title{font-size:var(--ccb-font-base)}
+  .gb-lg{margin-top:var(--ccb-space);font-size:var(--ccb-font-xs)}
+  .gb-plot{margin-top:calc(var(--ccb-space) * 1.5)}
+}
+/* tiny (about one Board cell): the title and the key number */
+@container (max-width:219px){
+  .gb{display:none}
+  .card{display:flex}
+  .mini{display:flex;flex-direction:column;justify-content:center;gap:calc(var(--ccb-space) * 0.5);min-width:0;width:100%;height:100%}
+  .mini .t{font-size:var(--ccb-font-sm);color:var(--t-muted-foreground);line-height:calc(var(--ccb-line) - 0.05);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;padding-right:24px /* fixed px: room for the app's corner controls */}
+  .mini .k{font-size:calc(var(--ccb-font-num) + (var(--ccb-font-hero) - var(--ccb-font-num)) / 6);font-weight:650;line-height:1.15;letter-spacing:-.02em;color:var(--c,var(--t-foreground));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mini .k.long{font-size:var(--ccb-font-xl)}
+  .mini .k small{font-size:var(--ccb-font-sm);font-weight:400;color:var(--t-muted-foreground);margin-left:var(--ccb-space);letter-spacing:0}
+  .mini .s{font-size:var(--ccb-font-xs);color:var(--t-muted-foreground);line-height:calc(var(--ccb-line) - 0.05);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .err{padding:calc(var(--ccb-space) * 2) calc(var(--ccb-space) * 2.5);font-size:var(--ccb-font-sm)}.err p,.err code{display:none}
+}
+@media (prefers-reduced-motion:reduce){.gs .bar,.gs .bg,.tip{transition:none}}
+</style>
+<script>
+(function () {
+  var root = document.getElementById('root');
+  var EX = '{"title":"訓練速度","unit":"分鐘／run","series":[{"name":"GPU A"},{"name":"GPU B"}],"groups":[{"name":"Set 1","categories":[{"label":"Model A","values":[{"mean":3.2,"sd":0.2,"n":10},{"mean":1.4,"sd":0.1,"n":10}]}]}]}';
+  // named colours a series may ask for: each follows the app's light / dark theme
+  var NAMED = { blue: 'var(--t-chart-1)', orange: 'var(--t-chart-2)', green: 'var(--t-chart-3)', purple: 'var(--t-chart-7)', grey: 'var(--t-chart-6)', gray: 'var(--t-chart-6)', red: 'var(--t-destructive)', terracotta: 'var(--t-chart-4)' };
+  var PALETTE = ['blue', 'orange', 'green', 'purple', 'grey', 'terracotta'];
+  var MAXS = 8;
+
+  function Bad(path, msg) { this.path = path; this.msg = msg; }
+  function fail(path, msg) { throw new Bad(path, msg); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function isObj(o) { return o && typeof o === 'object' && !Array.isArray(o); }
+  function cut(s, n) { s = String(s); return s.length > n ? s.slice(0, Math.max(1, n - 1)) + '…' : s; }
+  function got(v) { return v === undefined ? '沒有這個欄位' : JSON.stringify(v); }
+  function num(v, path, min) { if (typeof v !== 'number' || !isFinite(v)) fail(path, '必須是數字（收到 ' + got(v) + '）'); if (v < (min || 0)) fail(path, '不能是負數（' + v + '）'); return v; }
+  function str(v, path, what) { if (v == null || String(v).trim() === '') fail(path, '缺少' + what); if (typeof v !== 'string' && typeof v !== 'number') fail(path, what + '必須是文字（收到 ' + got(v) + '）'); return String(v); }
+  function arr(a, path, min) { if (!Array.isArray(a)) fail(path, '必須是陣列（收到 ' + got(a) + '）'); if (a.length < min) fail(path, '至少要 ' + min + ' 筆'); return a; }
+
+  /* ---- parse + validate ---- */
+  function parse(raw) {
+    var d = raw;
+    if (typeof d === 'string') {
+      var s = d.trim();
+      if (!s) fail('', '資料是空的');
+      try { d = JSON.parse(s); } catch (e) { fail('', '不是有效的 JSON：' + e.message); }
+    }
+    if (isObj(d) && typeof d.output === 'string' && !d.series) { try { d = JSON.parse(d.output); } catch (e) { fail('', '指令輸出不是有效的 JSON：' + e.message); } }
+    if (d == null) fail('', '沒有收到資料（ccb.data 是空的）');
+    if (!isObj(d)) fail('', '資料必須是一個物件，收到 ' + (Array.isArray(d) ? '陣列' : typeof d));
+    var dec = null;
+    if (d.decimals != null) { if (!Number.isInteger(d.decimals) || d.decimals < 0 || d.decimals > 4) fail('decimals', '只能是 0–4 的整數（收到 ' + got(d.decimals) + '）'); dec = d.decimals; }
+    var better = d.better == null ? null : d.better;
+    if (better !== null && better !== 'higher' && better !== 'lower') fail('better', '只能是 "higher" 或 "lower"（收到 ' + got(d.better) + '）');
+    ['title', 'subtitle', 'footnote', 'unit', 'missingLabel'].forEach(function (k) { if (d[k] != null && typeof d[k] !== 'string' && typeof d[k] !== 'number') fail(k, '必須是文字（收到 ' + got(d[k]) + '）'); });
+
+    var series = arr(d.series, 'series', 1);
+    if (series.length > MAXS) fail('series', '最多 ' + MAXS + ' 個系列（收到 ' + series.length + ' 個）');
+    var used = {};
+    series = series.map(function (s, i) {
+      var p = 'series[' + i + ']';
+      if (typeof s === 'string') s = { name: s };
+      if (!isObj(s)) fail(p, '必須是 {"name": "…"} 物件');
+      var name = str(s.name, p + '.name', ' name');
+      var col;
+      if (s.color == null || s.color === '') col = null;
+      else if (typeof s.color === 'string' && NAMED[s.color.toLowerCase()]) col = NAMED[s.color.toLowerCase()];
+      else if (typeof s.color === 'string' && /^#([0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(s.color)) col = s.color;
+      else fail(p + '.color', '只能是 ' + Object.keys(NAMED).join(' / ') + '，或 #RRGGBB（收到 ' + got(s.color) + '）');
+      if (col && col.charAt(0) !== '#') used[col] = 1;
+      return { name: name, col: col };
+    });
+    var free = PALETTE.map(function (k) { return NAMED[k]; }).filter(function (c) { return !used[c]; }), fi = 0;
+    series.forEach(function (s) { if (!s.col) s.col = free.length ? free[fi++ % free.length] : NAMED[PALETTE[fi++ % PALETTE.length]]; });
+
+    var groupsIn, gp, flat = false;
+    if (d.groups != null) { groupsIn = arr(d.groups, 'groups', 1); gp = 'groups'; }
+    else if (d.categories != null) { groupsIn = [{ name: '', categories: arr(d.categories, 'categories', 1) }]; flat = true; }
+    else fail('groups', '缺少 groups（或不分大組時用 categories）');
+    var S = series.length, cats = 0, bars = 0, missing = 0, sdAny = false;
+    var groups = groupsIn.map(function (g, gi) {
+      var p = flat ? '' : 'groups[' + gi + ']';
+      if (!isObj(g)) fail(p, '必須是 {"name": "…", "categories": [...]} 物件');
+      var name = flat ? '' : (g.name == null ? '' : str(g.name, p + '.name', ' name'));
+      var cp = flat ? 'categories' : p + '.categories';
+      var cs = arr(g.categories, cp, 1).map(function (c, ci) {
+        var q = cp + '[' + ci + ']';
+        if (!isObj(c)) fail(q, '必須是 {"label": "…", "values": [...]} 物件');
+        var label = str(c.label, q + '.label', ' label');
+        var vs = arr(c.values, q + '.values', 0);
+        if (vs.length !== S) fail(q + '.values', '要有 ' + S + ' 個值（每個系列一個，依 series 的順序；沒有資料寫 null），收到 ' + vs.length + ' 個');
+        cats++;
+        return { label: label, values: vs.map(function (v, k) {
+          var r = q + '.values[' + k + ']';
+          bars++;
+          if (v === null) { missing++; return null; }
+          if (typeof v === 'number') v = { mean: v };
+          if (!isObj(v)) fail(r, '必須是 {"mean": 數字, "sd": 數字, "n": 整數} 或 null（收到 ' + got(v) + '）');
+          var o = { mean: num(v.mean, r + '.mean') };
+          if (v.sd != null) { o.sd = num(v.sd, r + '.sd'); sdAny = true; }
+          if (v.n != null) { if (!Number.isInteger(v.n) || v.n < 0) fail(r + '.n', '必須是 ≥ 0 的整數（收到 ' + got(v.n) + '）'); o.n = v.n; }
+          return o;
+        }) };
+      });
+      return { name: name, cats: cs };
+    });
+    if (bars === missing) fail(flat ? 'categories' : 'groups', '每一格都是 null，沒有可以畫的值');
+    var title = d.title == null ? '' : String(d.title);
+    return {
+      d: d, title: title, subtitle: d.subtitle == null ? '' : String(d.subtitle), footnote: d.footnote == null ? '' : String(d.footnote),
+      unit: d.unit == null ? '' : String(d.unit), na: d.missingLabel ? String(d.missingLabel) : '無資料', dec: dec, better: better,
+      series: series, groups: groups, flat: flat || groups.every(function (g) { return !g.name; }) && groups.length === 1,
+      nCats: cats, nBars: bars, nMissing: missing, sdAny: sdAny
+    };
+  }
+
+  function fmt(ctx, n) {
+    if (ctx.dec != null) return n.toLocaleString('en', { minimumFractionDigits: ctx.dec, maximumFractionDigits: ctx.dec });
+    if (Number.isInteger(n)) return n.toLocaleString('en');
+    var a = Math.abs(n);
+    return String(+n.toFixed(a >= 100 ? 0 : a >= 10 ? 1 : 2));
+  }
+  function niceTicks(max, want) {
+    if (!(max > 0)) return { top: 1, ticks: [0, 1] };
+    var raw = max / (want || 4), mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    var step = [1, 2, 2.5, 5, 10].map(function (m) { return m * mag; }).find(function (s) { return s >= raw; });
+    var top = Math.ceil(max / step - 1e-9) * step, t = [];
+    for (var v = 0; v <= top + 1e-9; v += step) t.push(+v.toFixed(6));
+    return { top: top, ticks: t };
+  }
+  function tickFmt(t) { return Number.isInteger(t) ? t.toLocaleString('en') : String(+t.toFixed(3)); }
+  // rough SVG text width: px is the font size, CJK glyphs about one em, latin about 0.6 em
+  function tw(s, px) { s = String(s); var n = 0; for (var i = 0; i < s.length; i++) n += s.charCodeAt(i) > 0x2e7f ? 1.0 : 0.6; return n * (px || 10); }
+  function fitText(s, px, w) { s = String(s); if (tw(s, px) <= w) return s; for (var k = s.length - 1; k > 0; k--) { var t = s.slice(0, k) + '…'; if (tw(t, px) <= w) return t; } return ''; }
+  function css(name, dflt) { var v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)); return v > 0 ? v : dflt; }
+
+  /* ---- summary (tiny tile + pin chip) ---- */
+  function summary(ctx) {
+    var all = [];
+    ctx.groups.forEach(function (g) { g.cats.forEach(function (c) { c.values.forEach(function (v, k) { if (v) all.push({ v: v, s: ctx.series[k], c: c, g: g }); }); }); });
+    var u = ctx.unit;
+    if (ctx.better) {
+      var best = all.reduce(function (a, b) { return (ctx.better === 'lower' ? b.v.mean < a.v.mean : b.v.mean > a.v.mean) ? b : a; });
+      var big = fmt(ctx, best.v.mean);
+      return { num: big, unit: u, col: best.s.col, sub: best.c.label + ' · ' + best.s.name + (best.g.name ? ' · ' + best.g.name : ''), chip: big + (u && (big + ' ' + u).length <= 14 ? ' ' + u : ''), lead: ctx.better === 'lower' ? '最快／最低' : '最高' };
+    }
+    var lo = Math.min.apply(null, all.map(function (a) { return a.v.mean; })), hi = Math.max.apply(null, all.map(function (a) { return a.v.mean; }));
+    var r = lo === hi ? fmt(ctx, lo) : fmt(ctx, lo) + '–' + fmt(ctx, hi);
+    return { num: r, unit: u, col: null, sub: ctx.nCats + ' 個分類 · ' + ctx.series.length + ' 個系列' + (ctx.nMissing ? ' · ' + ctx.nMissing + ' 格' + ctx.na : ''), chip: r + (u && (r + ' ' + u).length <= 14 ? ' ' + u : '') };
+  }
+
+  /* ---- tooltip content: the hovered category, every series there, the hovered one first-class ---- */
+  function tipHtml(ctx, g, c, k) {
+    var rows = ctx.series.map(function (s, j) {
+      var v = c.values[j];
+      var val = v ? fmt(ctx, v.mean) + (v.sd != null ? ' ± ' + fmt(ctx, v.sd) : '') + (v.n != null ? '<small>n = ' + v.n + '</small>' : '') : esc(ctx.na);
+      return '<div class="ts' + (j === k ? ' on' : '') + '"><i' + (v ? ' style="--c:' + s.col + '"' : ' class="na"') + '></i><span>' + esc(s.name) + '</span><b>' + val + '</b></div>';
+    }).join('');
+    var sdNote = ctx.sdAny ? '平均 ± SD' : '平均';
+    return '<div class="tt">' + esc(c.label) + (g.name ? '<small>' + esc(g.name) + '</small>' : '') + '</div>' + rows +
+      '<div class="tu">' + sdNote + (ctx.unit ? '，單位 ' + esc(ctx.unit) : '') + '</div>';
+  }
+  function ariaOf(ctx, g, c, k) {
+    var v = c.values[k], s = ctx.series[k];
+    return (g.name ? g.name + ' ' : '') + c.label + '，' + s.name + '：' + (v ? fmt(ctx, v.mean) + (v.sd != null ? ' ± ' + fmt(ctx, v.sd) : '') + (ctx.unit ? ' ' + ctx.unit : '') + (v.n != null ? '，n = ' + v.n : '') : ctx.na);
+  }
+
+  /* ---- the chart ---- */
+  function chartSvg(ctx, W, Htotal) {
+    var S = ctx.series.length, G = ctx.groups.length, C = ctx.nCats;
+    var hasG = !ctx.flat;
+    var catRowH = 20, grpRowH = hasG ? 22 : 0, axisH = catRowH + grpRowH;
+    var plotH = Math.max(48, Htotal - axisH);
+    var H = plotH + axisH;
+    var roomy = plotH >= 120;
+    var maxTop = 0;
+    ctx.groups.forEach(function (g) { g.cats.forEach(function (c) { c.values.forEach(function (v) { if (v) maxTop = Math.max(maxTop, v.mean + (v.sd || 0)); }); }); });
+    var want = plotH < 100 ? 2 : plotH < 160 ? 3 : 4, nt = niceTicks(maxTop, want);
+    for (var wq = want + 1; wq <= want + 2; wq++) { var alt = niceTicks(maxTop, wq); if (alt.top < nt.top && alt.ticks.length <= want + 2 && plotH / (alt.ticks.length - 1) >= 22) nt = alt; }
+    var tickW = Math.max.apply(null, nt.ticks.map(function (t) { return tw(tickFmt(t), 10); }));
+    var padL = Math.ceil(tickW) + 10, padR = 2;
+    // In the chat the card has no side inset (--ccb-edge-x is 0): the plot box (gridlines, baseline) starts at x=0 and the
+    // y labels sit inside it, left-aligned just above their line; the bars keep the label gutter, so nothing overlaps.
+    var inChat = document.documentElement.getAttribute('data-surface') === 'chat', gx0 = inChat ? 0 : padL;
+    var T = roomy ? 30 : 8;            // headroom for the value + n labels above the whiskers
+    var y0 = T + (plotH - T - 1);      // baseline
+    var Y = function (v) { return y0 - (y0 - T) * (v / nt.top); };
+    var gGap = G > 1 ? Math.max(10, Math.min(24, (W - padL) * 0.03)) : 0;
+    var slotW = (W - padL - padR - (G - 1) * gGap) / C;
+    var pad = Math.max(2, Math.min(slotW * 0.14, 16));
+    var area = slotW - 2 * pad;
+    var bGap = S > 1 ? Math.min(4, area * 0.06) : 0;
+    var barW = Math.min(48, (area - (S - 1) * bGap) / S);
+    var used = barW * S + bGap * (S - 1);
+    var tips = [], svg = '';
+
+    // grid + y ticks
+    svg += nt.ticks.map(function (t) {
+      var y = Math.round(Y(t)) + 0.5;
+      return (t === 0 ? '' : '<line class="gl" x1="' + gx0 + '" x2="' + (W - padR) + '" y1="' + y + '" y2="' + y + '" stroke-dasharray="2 3"/>') +
+        (inChat ? '<text x="0" y="' + (y - 4) + '" text-anchor="start">' : '<text x="' + (padL - 7) + '" y="' + (y + 3.5) + '" text-anchor="end">') + tickFmt(t) + '</text>';
+    }).join('');
+
+    var x = padL, ci = 0, body = '', labels = '', hits = '';
+    ctx.groups.forEach(function (g, gi) {
+      var gx0 = x;
+      g.cats.forEach(function (c) {
+        var cx0 = x + (slotW - used) / 2;
+        var lab = fitText(c.label, 11, slotW - 2);
+        if (lab) labels += '<text class="cat" x="' + (x + slotW / 2) + '" y="' + (y0 + 15) + '" text-anchor="middle">' + esc(lab) + '</text>';
+        c.values.forEach(function (v, k) {
+          var s = ctx.series[k], bx = cx0 + k * (barW + bGap), mid = bx + barW / 2, i = tips.length;
+          tips.push(tipHtml(ctx, g, c, k));
+          var part = '', anchorY;
+          if (v) {
+            var yt = Y(v.mean), h = Math.max(1, y0 - yt);
+            part += '<rect class="bar" x="' + bx + '" y="' + (y0 - h) + '" width="' + barW + '" height="' + h + '" rx="' + Math.min(3, barW / 4) + '" style="fill:' + s.col + '"/>';
+            // square off the bottom corners so the bar sits on the axis
+            if (h > 3) part += '<rect class="bar" x="' + bx + '" y="' + (y0 - Math.min(3, h)) + '" width="' + barW + '" height="' + Math.min(3, h) + '" style="fill:' + s.col + '"/>';
+            var top = yt;
+            if (v.sd != null && v.sd > 0) {
+              var ya = Y(v.mean + v.sd), yb = Math.min(y0, Y(Math.max(0, v.mean - v.sd))), cap = Math.max(3, Math.min(barW * 0.5, 12)) / 2;
+              part += '<path class="eb" d="M' + mid + ',' + yb + 'V' + ya + 'M' + (mid - cap) + ',' + ya + 'H' + (mid + cap) + 'M' + (mid - cap) + ',' + yb + 'H' + (mid + cap) + '"/>';
+              top = ya;
+            }
+            anchorY = top;
+            var room = barW + bGap - 1, vt = fmt(ctx, v.mean), nt2 = v.n != null ? 'n=' + v.n : '';
+            var nIn = nt2 && tw(nt2, 10) <= barW - 4 && h >= 16;
+            var ly = top - 5;
+            if (nt2 && !nIn && roomy && tw(nt2, 10) <= room) { part += '<text class="n" x="' + mid + '" y="' + ly + '" text-anchor="middle">' + nt2 + '</text>'; ly -= 12; }
+            if (roomy && tw(vt, 10) <= room) part += '<text class="v" x="' + mid + '" y="' + ly + '" text-anchor="middle">' + esc(vt) + '</text>';
+            if (nIn) part += '<text class="ni" data-on="' + i + '" x="' + mid + '" y="' + (y0 - 5) + '" text-anchor="middle">' + nt2 + '</text>';
+          } else {
+            // missing: a dashed outline standing on the axis with the 無資料 label (vertical when the bar is narrow)
+            var naTxt = ctx.na, hz = tw(naTxt, 10) <= barW - 4, chars = Array.from(naTxt);
+            var vert = !hz && barW >= 10 && chars.length <= 6;
+            var bh = Math.min(y0 - T, hz ? 22 : vert ? chars.length * 11 + 10 : 14);
+            part += '<rect class="nab" x="' + (bx + 0.5) + '" y="' + (y0 - bh + 0.5) + '" width="' + Math.max(1, barW - 1) + '" height="' + (bh - 1) + '" rx="' + Math.min(3, barW / 4) + '"/>';
+            if (hz) part += '<text class="na" x="' + mid + '" y="' + (y0 - bh / 2 + 3.5) + '" text-anchor="middle">' + esc(naTxt) + '</text>';
+            else if (vert && bh >= chars.length * 11 + 6) part += '<text class="na" text-anchor="middle">' + chars.map(function (ch, q) { return '<tspan x="' + mid + '" y="' + (y0 - bh + 14 + q * 11) + '">' + esc(ch) + '</tspan>'; }).join('') + '</text>';
+            anchorY = y0 - bh;
+          }
+          body += '<g class="bg" data-i="' + i + '">' + part + '</g>';
+          var hx0 = bx - bGap / 2, hw = barW + bGap;
+          if (k === 0) { hx0 = x; hw = bx + barW + bGap / 2 - x; }
+          if (k === S - 1) hw = x + slotW - hx0;
+          if (S === 1) { hx0 = x; hw = slotW; }
+          hits += '<rect class="hit it" tabindex="0" role="img" data-i="' + i + '" data-ax="' + mid + '" data-ay="' + anchorY + '" aria-label="' + esc(ariaOf(ctx, g, c, k)) + '" x="' + hx0 + '" y="' + T + '" width="' + Math.max(1, hw) + '" height="' + (y0 - T + catRowH) + '"/>';
+        });
+        x += slotW; ci++;
+      });
+      var gx1 = x;
+      if (hasG) {
+        var gname = fitText(g.name, 11, gx1 - gx0 - 4);
+        var by = y0 + catRowH + 4;
+        labels += '<path class="br" d="M' + (gx0 + 3) + ',' + by + 'H' + (gx1 - 3) + '" fill="none"/>';
+        if (gname) labels += '<text class="grp" x="' + ((gx0 + gx1) / 2) + '" y="' + (by + 14) + '" text-anchor="middle">' + esc(gname) + '</text>';
+      }
+      if (gi < G - 1) {
+        var sx = Math.round(x + gGap / 2) + 0.5;
+        labels += '<line class="sep" x1="' + sx + '" x2="' + sx + '" y1="' + Math.max(0, T - 6) + '" y2="' + (H - 2) + '" stroke-dasharray="4 4"/>';
+        x += gGap;
+      }
+    });
+    svg += labels + body;
+    svg += '<line class="ax" x1="' + gx0 + '" x2="' + (W - padR) + '" y1="' + (Math.round(y0) + 0.5) + '" y2="' + (Math.round(y0) + 0.5) + '"/>';
+    svg += hits;
+    return { html: '<svg class="gs" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="group" aria-label="' + esc(ctx.title || '分組長條圖') + '">' + svg + '</svg>', tips: tips };
+  }
+
+  // n labels inside a bar: dark or light text, whichever reads better on that bar's real colour
+  function inkInside(svg) {
+    [].forEach.call(svg.querySelectorAll('text.ni'), function (t) {
+      var bar = t.parentNode.querySelector('.bar'); if (!bar) return;
+      var m = /rgba?\(([\d.]+)[, ]+([\d.]+)[, ]+([\d.]+)/.exec(getComputedStyle(bar).fill || '');
+      var lum = 0;
+      if (m) { lum = [m[1], m[2], m[3]].map(function (c) { c = c / 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }); lum = 0.2126 * lum[0] + 0.7152 * lum[1] + 0.0722 * lum[2]; }
+      t.style.fill = lum > 0.35 ? '#141417' : '#FFFFFF';
+    });
+  }
+
+  /* ---- interaction: hover / tap / keyboard focus shows one tooltip and dims the other bars ---- */
+  var cur = null, active = null;
+  function itemOf(t) { return t && t.closest ? t.closest('.it') : null; }
+  function hide() {
+    if (!active) return;
+    var gb = root.querySelector('.gb'), svg = root.querySelector('.gs'), tip = gb && gb.querySelector('.tip');
+    if (tip) tip.classList.remove('on');
+    if (svg) { svg.classList.remove('act'); [].forEach.call(svg.querySelectorAll('.bg.on'), function (g) { g.classList.remove('on'); }); }
+    active = null;
+  }
+  function show(el) {
+    if (!cur || !cur.tips || !el || !root.contains(el)) return;
+    var gb = root.querySelector('.gb'), tip = gb.querySelector('.tip'), svg = el.ownerSVGElement, i = +el.getAttribute('data-i');
+    if (!tip || cur.tips[i] == null) return;
+    if (active && active !== el) hide();
+    active = el;
+    svg.classList.add('act');
+    [].forEach.call(svg.querySelectorAll('.bg'), function (g) { g.classList.toggle('on', +g.getAttribute('data-i') === i); });
+    tip.innerHTML = cur.tips[i];
+    var cr = gb.getBoundingClientRect(), sr = svg.getBoundingClientRect();
+    var ax = sr.left + (+el.getAttribute('data-ax')), ay = sr.top + (+el.getAttribute('data-ay'));
+    var w = tip.offsetWidth, h = tip.offsetHeight, gap = 8;
+    var left = Math.max(0, Math.min(cr.width - w, ax - cr.left - w / 2));
+    var y = ay - cr.top - h - gap;
+    if (y < 0) y = Math.min(ay - cr.top + gap + 16, Math.max(0, gb.clientHeight - h));
+    tip.style.left = Math.round(left) + 'px'; tip.style.top = Math.round(Math.max(0, y)) + 'px';
+    tip.classList.add('on');
+  }
+  root.addEventListener('pointerover', function (e) { if (e.pointerType === 'touch') return; var it = itemOf(e.target); if (it) show(it); });
+  root.addEventListener('pointerout', function (e) {
+    if (e.pointerType === 'touch' || !itemOf(e.target) || itemOf(e.relatedTarget)) return;
+    var f = document.activeElement;
+    if (itemOf(f) && root.contains(f) && f.matches(':focus-visible')) show(f); else hide();
+  });
+  root.addEventListener('focusin', function (e) { var it = itemOf(e.target); if (it) show(it); });
+  root.addEventListener('focusout', function (e) { if (!itemOf(e.relatedTarget)) hide(); });
+  root.addEventListener('click', function (e) { var it = itemOf(e.target); if (it) { if (document.activeElement !== it && it.focus) it.focus({ preventScroll: true }); show(it); } else hide(); });
+  root.addEventListener('keydown', function (e) {
+    var it = itemOf(e.target); if (!it) return;
+    if (e.key === 'Escape') { hide(); it.blur(); return; }
+    var d = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : 0;
+    if (!d) return;
+    var list = [].slice.call(root.querySelectorAll('.gs .it')), nx = list[list.indexOf(it) + d];
+    if (nx) { e.preventDefault(); nx.focus({ preventScroll: false }); }
+  });
+
+  /* ---- draw ---- */
+  function errCard(e) {
+    return '<div class="err" role="alert"><b>分組長條圖的資料有問題，畫不出來</b>' + esc(e.msg) + (e.path ? '<p>位置：<code>' + esc(e.path) + '</code></p>' : '') +
+      '<p>最小範例：<code>' + esc(EX) + '</code></p></div>';
+  }
+  function legend(ctx) {
+    var h = ctx.series.map(function (s) { return '<span class="s"><i style="--c:' + s.col + '"></i>' + esc(s.name) + '</span>'; }).join('');
+    if (ctx.sdAny) h += '<span class="x"><i class="eb"></i>±SD</span>';
+    if (ctx.nMissing) h += '<span class="x"><i class="na"></i>' + esc(ctx.na) + '</span>';
+    if (ctx.unit) h += '<span class="u">單位：' + esc(ctx.unit) + '</span>';
+    return '<div class="gb-lg">' + h + '</div>';
+  }
+  function mini(ctx, sm) {
+    return '<div class="mini"><span class="t">' + esc(ctx.title || '分組長條圖') + '</span><span class="k' + (String(sm.num).length > 5 ? ' long' : '') + '"' + (sm.col ? ' style="--c:' + sm.col + '"' : '') + '>' + esc(sm.num) + (sm.unit ? '<small>' + esc(cut(sm.unit, 10)) + '</small>' : '') + '</span><span class="s">' + esc(sm.sub) + '</span></div>';
+  }
+  function setStatus(s) { try { if (typeof ccb.setStatus === 'function') ccb.setStatus(s); } catch (e) { /* chip is optional */ } }
+  function isBoard() { return document.documentElement.getAttribute('data-surface') === 'board' || (typeof ccb !== 'undefined' && ccb.surface === 'board'); }
+  var lastKey = '';
+  function drawChart(force) {
+    if (!cur) return;
+    var el = document.getElementById('gbplot'); if (!el) return;
+    var w = Math.round(el.getBoundingClientRect().width);
+    if (w < 120) return;
+    var h = isBoard() ? Math.round(el.clientHeight) : Math.round(css('--ccb-plot-h', 200) + (w < 420 ? -30 : 20) + (cur.flat ? 20 : 42));
+    if (isBoard() && h < 60) h = 60;
+    var key = w + 'x' + h;
+    if (!force && key === lastKey) return;
+    lastKey = key;
+    var a = active ? +active.getAttribute('data-i') : -1;
+    hide();
+    var r = chartSvg(cur, Math.min(w, 1400), h);
+    cur.tips = r.tips;
+    el.innerHTML = r.html;
+    if (!isBoard()) el.style.height = '';
+    inkInside(el);
+    if (a >= 0) { var n = el.querySelector('.it[data-i="' + a + '"]'); if (n && n.matches(':focus')) show(n); }
+  }
+  function draw() {
+    active = null; lastKey = '';
+    try {
+      var ctx = parse(ccb.data);
+      var sm = summary(ctx);
+      root.innerHTML = '<div class="gb" role="figure" aria-label="' + esc(ctx.title || '分組長條圖') + '">' +
+        (ctx.title ? '<div class="gb-title">' + esc(ctx.title) + '</div>' : '') +
+        (ctx.subtitle ? '<div class="gb-sub">' + esc(ctx.subtitle) + '</div>' : '') +
+        legend(ctx) + '<div class="gb-plot" id="gbplot"></div>' +
+        (ctx.footnote ? '<div class="gb-note">' + esc(ctx.footnote) + '</div>' : '') +
+        '<div class="tip" role="tooltip" aria-hidden="true"></div></div>' + mini(ctx, sm);
+      cur = ctx;
+      drawChart(true);
+      setStatus({ text: cut(sm.chip, 14), tone: 'neutral' });
+    } catch (e) {
+      cur = null;
+      var bad = e instanceof Bad ? e : new Bad('', '畫圖時發生例外：' + (e && e.message ? e.message : e));
+      try { root.innerHTML = errCard(bad); } catch (e2) { root.textContent = '分組長條圖的資料有問題：' + bad.msg; }
+      setStatus({ text: '圖表資料錯誤', tone: 'bad' });
+    }
+  }
+  draw();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { drawChart(true); });
+  /* ccb-keepview: new data (ccb.onData) redraws inside the kept frame; this keeps the view across that redraw:
+     scroll positions and the focused control (matched by their place in the tree) and loaded pictures (same src). */
+  function kvKey(root, el) { var p = [], n, s, c, i; for (n = el; n && n !== root; n = n.parentElement) { c = (n.getAttribute('class') || '').split(' ')[0]; i = 0; s = n; while ((s = s.previousElementSibling)) if (s.tagName === n.tagName && (s.getAttribute('class') || '').split(' ')[0] === c) i++; p.push(n.tagName + '.' + c + ':' + i); } return p.join('/'); }
+  function saveView(root) {
+    var v = { s: {}, n: 0, f: null, img: {} }, all = root.querySelectorAll('*'), i, el, a = document.activeElement;
+    for (i = 0; i < all.length; i++) { el = all[i]; if (el.scrollTop || el.scrollLeft) { v.s[kvKey(root, el)] = [el.scrollTop, el.scrollLeft]; v.n++; } }
+    if (a && a !== root && root.contains(a)) v.f = kvKey(root, a);
+    all = root.querySelectorAll('img'); for (i = 0; i < all.length; i++) if (all[i].complete && all[i].naturalWidth && all[i].getAttribute('src')) v.img[all[i].getAttribute('src')] = all[i];
+    return v;
+  }
+  function restoreView(root, v) {
+    var all, i, j, el, k, e, old, at;
+    all = root.querySelectorAll('img');
+    for (i = 0; i < all.length; i++) {
+      el = all[i]; old = v.img[el.getAttribute('src')];
+      if (!old || old === el || old.isConnected) continue;
+      delete v.img[el.getAttribute('src')];
+      for (j = old.attributes.length - 1; j >= 0; j--) if (!el.hasAttribute(old.attributes[j].name)) old.removeAttribute(old.attributes[j].name);
+      for (j = 0; j < el.attributes.length; j++) { at = el.attributes[j]; if (old.getAttribute(at.name) !== at.value) old.setAttribute(at.name, at.value); }
+      el.replaceWith(old);
+    }
+    if (!v.n && !v.f) return;
+    all = root.querySelectorAll('*');
+    for (i = 0; i < all.length; i++) {
+      el = all[i]; k = kvKey(root, el); e = v.s[k];
+      if (e) { el.scrollTop = e[0]; el.scrollLeft = e[1]; }
+      if (v.f && k === v.f) { try { el.focus({ preventScroll: true }); } catch (x) { /* not focusable */ } }
+    }
+  }
+  /* ccb-keepview:end */
+  if (typeof ccb.onData === 'function') ccb.onData(function () { var v = saveView(root); draw(); restoreView(root, v); });
+  if (typeof ccb.onSize === 'function') ccb.onSize(function () { drawChart(false); });
+  if (typeof ResizeObserver === 'function') new ResizeObserver(function () { drawChart(false); }).observe(root);
+})();
+</script>

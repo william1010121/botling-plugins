@@ -1,0 +1,387 @@
+<meta name="ccb-kit" content="1">
+<style>
+/* ccb-layout:start — copied from ccb-components/layout.css by scripts/sync-layout.py; edit there, not here */
+:root{--ccb-space:var(--ccb-density-space, 4px);--ccb-rad:var(--ccb-density-radius, 4px);--ccb-edge-y:calc(var(--ccb-space) * 1.5);--ccb-edge-x:calc(var(--ccb-space) * 3);--ccb-stroke:1px;--ccb-tap:44px;--ccb-line:var(--ccb-density-line, 1.4);--ccb-font-2xs:10px;--ccb-font-xs:11px;--ccb-font-sm:12px;--ccb-font-md:13px;--ccb-font-base:14px;--ccb-font-lg:16px;--ccb-font-xl:20px;--ccb-font-num:28px;--ccb-font-hero:40px;--ccb-gridline:1px;--ccb-bar:18px;--ccb-row-h:30px;--ccb-chart-h:132px;--ccb-plot-h:200px;--ccb-meter:5px;--ccb-dot:8px;--ccb-list-row:24px}
+html[data-surface="chat"]{--ccb-edge-x:0px}
+/* ccb-layout:end */
+/* estimate-ranges — "estimates before deciding": estimated numbers drawn as low–high ranges on one shared scale, with a badge saying
+   how solid they are (estimated from reading code / measured / partly measured), the question restated, the recommendation and
+   the next step. Look: inline-report-block's T3 style. Theme: the ccb-kit marker above makes the frame inject Botling's tokens
+   (--text, --muted, --border, --blue, --orange, --green …) and set <html data-theme>; the literals below are only fallbacks. */
+:root{
+  --t-background:var(--bubble,#1B1B1F);
+  --t-foreground:var(--text,#EDEDF0);
+  --t-muted-foreground:var(--muted,#A0A0A8);
+  --t-border:var(--border,#2E2E35);
+  --t-primary:var(--blue,#4C8DFF);
+  --t-destructive:var(--error,#FF8A80);
+  --t-success:var(--green,#4CC38A);
+  --t-warning:var(--orange,#F7C27F);
+}
+:root[data-theme="light"]{
+  --t-background:var(--bubble,#FFFFFF);
+  --t-foreground:var(--text,#1C1C1F);
+  --t-muted-foreground:var(--muted,#5F5F68);
+  --t-border:var(--border,#DADADF);
+  --t-primary:var(--blue,#2F6FE0);
+  --t-destructive:var(--error,#D0342C);
+  --t-success:var(--green,#1E8A55);
+  --t-warning:var(--orange,#B26A00);
+}
+@media (prefers-color-scheme:light){:root:not([data-theme]){
+  --t-background:#FFFFFF;--t-foreground:#1C1C1F;--t-muted-foreground:#5F5F68;--t-border:#DADADF;--t-primary:#2F6FE0;--t-destructive:#D0342C;
+  --t-success:#1E8A55;--t-warning:#B26A00;
+}}
+:root{
+  --t-muted:color-mix(in srgb,var(--t-foreground) 6%,transparent);
+  --t-radius:calc(var(--ccb-rad) * 2.5);
+  --t-font-sans:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif;
+  --t-faint:color-mix(in srgb,var(--t-muted-foreground) 72%,transparent);
+  --t-line:color-mix(in srgb,var(--t-border) 70%,transparent);
+  --t-box:calc(var(--ccb-space) * 4);
+  --er-track:calc(var(--ccb-space) * 3.5);          /* range-bar thickness */
+}
+.t-good{--tone:var(--t-success)}.t-warn{--tone:var(--t-warning)}.t-bad{--tone:var(--t-destructive)}.t-info{--tone:var(--t-primary)}.t-neutral{--tone:var(--t-muted-foreground)}
+
+/* ── base: drawn straight on the reply / tile / panel, no frame, no background ── */
+html,body,#ccb-root{margin:0;background:transparent}
+.er *{box-sizing:border-box}
+.er{box-sizing:border-box;color:var(--t-foreground);font:var(--ccb-font-base)/var(--ccb-line) var(--t-font-sans);-webkit-font-smoothing:antialiased;overflow-wrap:anywhere;padding:var(--ccb-edge-y) var(--ccb-edge-x);width:100%;min-width:0;background:transparent}
+.er h3,.er h4,.er p,.er ol,.er blockquote{margin:0}
+.full{display:flex;flex-direction:column;gap:calc(var(--ccb-space) * 4);min-width:0}
+
+/* header: title + basis badge */
+.hd{display:flex;align-items:flex-start;justify-content:space-between;gap:calc(var(--ccb-space) * 3);flex-wrap:wrap}
+.hd h3{flex:1 1 calc(var(--ccb-space) * 50);min-width:0;font-size:calc((var(--ccb-font-base) + var(--ccb-font-lg)) / 2);font-weight:600;letter-spacing:-.01em;line-height:var(--ccb-line)}
+.hd .pill{margin-top:calc(var(--ccb-space) * 0.5)}
+.hd-sub{display:flex;flex-direction:column;gap:calc(var(--ccb-space) * 1.5);margin-top:calc(var(--ccb-space) * -2)}
+.pill{display:inline-flex;align-items:center;gap:calc(var(--ccb-space) * 1.5);flex:none;border-radius:999px;padding:0 calc(var(--ccb-space) * 2.5);font-size:var(--ccb-font-xs);font-weight:600;line-height:calc(var(--ccb-line) + 0.4);color:var(--tone);background:color-mix(in srgb,var(--tone) 14%,transparent);white-space:nowrap}
+.pill::before{content:"";width:calc(var(--ccb-dot) * .75);height:calc(var(--ccb-dot) * .75);border-radius:50%;background:var(--tone)}
+.pill.t-warn::before{background:none;border:calc(var(--ccb-stroke) * 1.5) dashed var(--tone);box-sizing:border-box}
+.bn{font-size:var(--ccb-font-sm);color:var(--t-muted-foreground);line-height:calc(var(--ccb-line) + 0.1)}
+
+/* the user's question, restated */
+.q{border-left:calc(var(--ccb-stroke) * 2) solid var(--t-border);padding:calc(var(--ccb-space) * 0.5) 0 calc(var(--ccb-space) * 0.5) calc(var(--ccb-space) * 3.5)}
+.q b{display:block;font-size:var(--ccb-font-xs);font-weight:600;color:var(--t-muted-foreground);letter-spacing:.02em;margin-bottom:calc(var(--ccb-space) * 0.5)}
+.q span{font-size:calc((var(--ccb-font-md) + var(--ccb-font-base)) / 2);line-height:calc(var(--ccb-line) + 0.15)}
+
+/* ── range chart: one grid, rows are display:contents so every label / track / value column lines up ── */
+.ch{min-width:0}
+.rows{display:grid;grid-template-columns:fit-content(38%) minmax(calc(var(--ccb-space) * 20),1fr) max-content;column-gap:calc(var(--ccb-space) * 4);row-gap:calc(var(--ccb-space) * 3);align-items:center}
+.row{display:contents}
+.ax-l,.ax-r{height:calc(var(--ccb-space) * 4)}
+.ax{position:relative;height:calc(var(--ccb-space) * 4);margin-bottom:calc(var(--ccb-space) * -1.5)}
+.ax span{position:absolute;bottom:0;left:calc(var(--x) * 100%);transform:translateX(-50%);font-size:var(--ccb-font-2xs);color:var(--t-faint);white-space:nowrap;font-variant-numeric:tabular-nums;line-height:1}
+.ax span.first{transform:none}
+.ax span.last{transform:translateX(-100%)}
+.lb{min-width:0;display:flex;flex-direction:column;gap:calc(var(--ccb-space) * 0.5)}
+.lt{font-size:var(--ccb-font-md);font-weight:500;line-height:calc(var(--ccb-line) - 0.05)}
+.ln{font-size:var(--ccb-font-xs);color:var(--t-muted-foreground);line-height:calc(var(--ccb-line) + 0.05)}
+.tr{position:relative;height:var(--er-track);border-radius:999px;background:var(--t-muted)}
+.tr .gl{position:absolute;top:calc(var(--ccb-space) * -1);bottom:calc(var(--ccb-space) * -1);left:calc(var(--x) * 100%);border-left:var(--ccb-gridline) dashed var(--t-line)}
+.bar{position:absolute;top:0;bottom:0;left:calc(var(--a) * 100%);width:calc((var(--b) - var(--a)) * 100%);min-width:calc(var(--ccb-space) * 2);border-radius:999px;transition:filter .15s ease}
+/* estimate: hatched + dashed outline (not solid ground) */
+.bar.est{--tone:var(--t-warning);background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--tone) 62%,transparent) 0 3px,color-mix(in srgb,var(--tone) 16%,transparent) 3px 6px);border:var(--ccb-stroke) dashed var(--tone)}
+/* measured: solid, with a dot on the measured value */
+.bar.mea{--tone:var(--t-primary);background:color-mix(in srgb,var(--tone) 38%,transparent)}
+.stem{position:absolute;top:50%;left:calc(var(--a) * 100%);width:calc((var(--b) - var(--a)) * 100%);height:calc(var(--ccb-stroke) * 2);transform:translateY(-50%);background:color-mix(in srgb,var(--t-primary) 55%,transparent);border-radius:999px}
+.dot{position:absolute;top:50%;left:calc(var(--v) * 100%);width:calc(var(--ccb-dot) * 1.5);height:calc(var(--ccb-dot) * 1.5);transform:translate(-50%,-50%);border-radius:50%;background:var(--t-primary);box-shadow:0 0 0 2px var(--t-background)}
+.tr:hover .bar{filter:brightness(1.15)}
+.vl{display:flex;align-items:baseline;justify-content:flex-end;gap:calc(var(--ccb-space) * 1);white-space:nowrap;font-variant-numeric:tabular-nums}
+.vl b{font-size:var(--ccb-font-md);font-weight:600;letter-spacing:-.01em}
+.vl small{font-size:var(--ccb-font-xs);color:var(--t-muted-foreground);font-weight:500}
+.vl .tag{margin-left:calc(var(--ccb-space) * 1);font-style:normal;font-size:var(--ccb-font-2xs);font-weight:600;color:var(--tone);background:color-mix(in srgb,var(--tone) 13%,transparent);border-radius:999px;padding:0 calc(var(--ccb-space) * 1.5);align-self:center;line-height:calc(var(--ccb-line) + 0.3)}
+.vl.est b{color:var(--t-foreground)}
+/* legend + total */
+.lg{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:calc(var(--ccb-space) * 1.5) calc(var(--ccb-space) * 4);margin-top:calc(var(--ccb-space) * 4);padding-top:calc(var(--ccb-space) * 2.5);border-top:var(--ccb-stroke) solid var(--t-line);font-size:var(--ccb-font-xs);color:var(--t-muted-foreground)}
+.lg-k{display:flex;flex-wrap:wrap;gap:calc(var(--ccb-space) * 1) calc(var(--ccb-space) * 4)}
+.lg-k span{display:inline-flex;align-items:center;gap:calc(var(--ccb-space) * 1.5)}
+.sw{display:inline-block;flex:none}
+.sw.est{--tone:var(--t-warning);width:calc(var(--ccb-space) * 5);height:calc(var(--ccb-space) * 2.5);border-radius:999px;border:var(--ccb-stroke) dashed var(--tone);background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--tone) 62%,transparent) 0 2px,color-mix(in srgb,var(--tone) 16%,transparent) 2px 4px)}
+.sw.mea{width:var(--ccb-dot);height:var(--ccb-dot);border-radius:50%;background:var(--t-primary)}
+.tot{color:var(--t-foreground);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tot em{font-style:normal;color:var(--t-muted-foreground);margin-right:calc(var(--ccb-space) * 1.5)}
+.tot b{font-weight:600;font-size:var(--ccb-font-sm)}
+
+/* recommendation: the one boxed line (T3: own background = 16px padding + radius) */
+.rec{padding:calc(var(--ccb-space) * 3) var(--t-box);background:var(--t-muted);border-radius:var(--t-radius);font-size:calc((var(--ccb-font-md) + var(--ccb-font-base)) / 2);line-height:calc(var(--ccb-line) + 0.15);display:flex;gap:calc(var(--ccb-space) * 3);align-items:baseline}
+.rec b{flex:none;font-size:var(--ccb-font-xs);font-weight:600;color:var(--t-primary);letter-spacing:.02em}
+/* next steps */
+.opts h4{font-size:var(--ccb-font-xs);font-weight:600;color:var(--t-muted-foreground);letter-spacing:.04em;margin-bottom:calc(var(--ccb-space) * 2)}
+.opts ol{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(var(--ccb-space) * 60),1fr));gap:calc(var(--ccb-space) * 2) calc(var(--ccb-space) * 5)}
+.opts li{display:flex;gap:calc(var(--ccb-space) * 2.5);align-items:baseline;font-size:calc((var(--ccb-font-md) + var(--ccb-font-base)) / 2);line-height:calc(var(--ccb-line) + 0.1);min-width:0}
+.opts li i{flex:none;font-style:normal;display:inline-flex;align-items:center;justify-content:center;width:calc(var(--ccb-space) * 5);height:calc(var(--ccb-space) * 5);border-radius:50%;background:var(--t-muted);color:var(--t-muted-foreground);font-size:var(--ccb-font-2xs);font-weight:700;font-variant-numeric:tabular-nums;transform:translateY(calc(var(--ccb-space) * -0.25))}
+/* the question back to the user */
+.cf{display:flex;gap:calc(var(--ccb-space) * 3);align-items:flex-start;padding:calc(var(--ccb-space) * 3) var(--t-box);border-radius:var(--t-radius);background:color-mix(in srgb,var(--t-primary) 8%,transparent);border:var(--ccb-stroke) solid color-mix(in srgb,var(--t-primary) 26%,var(--t-border))}
+.cf i{flex:none;font-style:normal;width:calc(var(--ccb-space) * 5);height:calc(var(--ccb-space) * 5);border-radius:50%;background:color-mix(in srgb,var(--t-primary) 18%,transparent);color:var(--t-primary);font-size:var(--ccb-font-xs);font-weight:700;display:inline-flex;align-items:center;justify-content:center;margin-top:calc(var(--ccb-space) * 0.25)}
+.cf span{font-weight:500;font-size:calc((var(--ccb-font-md) + var(--ccb-font-base)) / 2);line-height:calc(var(--ccb-line) + 0.15)}
+
+/* wrong data */
+.err{border:var(--ccb-stroke) dashed var(--t-destructive);border-radius:var(--t-radius);padding:calc(var(--ccb-space) * 3) var(--t-box);background:color-mix(in srgb,var(--t-destructive) 6%,transparent)}
+.err p{display:flex;gap:calc(var(--ccb-space) * 2.5);align-items:baseline;flex-wrap:wrap}
+.err b{color:var(--t-destructive);font-weight:600}
+.err .em{font-size:var(--ccb-font-sm);color:var(--t-muted-foreground);margin-top:calc(var(--ccb-space) * 1.5)}
+.err code{font:var(--ccb-font-sm) ui-monospace,"SF Mono",Menlo,monospace;word-break:break-all;white-space:pre-wrap}
+
+/* ── narrow: label and value on one line, the bar under them ── */
+@container (max-width: 420px){
+  .rows{grid-template-columns:minmax(0,1fr) max-content;row-gap:calc(var(--ccb-space) * 1.5)}
+  .ax-l,.ax-r{display:none}
+  .ax{grid-column:1/-1;margin-bottom:0}
+  .tr{grid-column:1/-1;margin-bottom:calc(var(--ccb-space) * 2)}
+  .row:last-of-type .tr{margin-bottom:0}
+  .lg{margin-top:calc(var(--ccb-space) * 3)}
+}
+
+/* ── surfaces: Board tile (and a pinned panel the user sized) is fixed in height ── */
+html[data-surface="board"],html[data-surface="board"] body,html[data-surface="board"] #ccb-root{height:100%}
+html[data-surface="board"] .er{height:100%;display:flex;flex-direction:column}
+html[data-surface="board"] .full{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--t-border) transparent}
+html[data-surface="board"] .hd{padding-right:28px} /* fixed px: room for the app's corner controls */
+/* short (height queries only match where #ccb-root is a size container: a Board tile, a sized pin) — collapse to the chart */
+@container (max-height: 440px){
+  .q,.bn,.opts,.ln{display:none}
+  .full{gap:calc(var(--ccb-space) * 3)}
+  .hd-sub{display:none}
+}
+@container (max-height: 320px){
+  .rec,.cf,.lg-k{display:none}
+  .lg{margin-top:calc(var(--ccb-space) * 2.5);padding-top:calc(var(--ccb-space) * 1.5)}
+}
+
+/* ── tiny (about one cell, decided by the script from ccb.size, never in the chat): the key range, big, and the badge ── */
+.mini{display:none;flex-direction:column;justify-content:center;align-items:flex-start;gap:calc(var(--ccb-space) * 1.5);height:100%;min-width:0}
+.mini b{font-size:min(var(--ccb-font-num),15cqi);font-weight:600;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;max-width:100%;color:var(--tone)}
+.mini b small{font-size:var(--ccb-font-sm);font-weight:500;color:var(--t-muted-foreground);letter-spacing:0;margin-left:calc(var(--ccb-space) * 1)}
+.mini .ms{font-size:var(--ccb-font-xs);color:var(--t-muted-foreground);max-width:100%;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mini.t-neutral b,.mini.t-info b{color:var(--t-foreground)}
+.er[data-tiny="1"]{height:100%;padding:calc(var(--ccb-space) * 3)}
+.er[data-tiny="1"] .full{display:none}
+.er[data-tiny="1"] .mini{display:flex}
+</style>
+<div id="er" class="er"></div>
+<script>
+(function () {
+  'use strict';
+  var root = document.getElementById('er');
+  if (!root) { root = document.createElement('div'); root.id = 'er'; root.className = 'er'; (document.body || document.documentElement).appendChild(root); }
+  var ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  function h(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ESC[c]; }); }
+  function status(st) { try { if (window.ccb && typeof ccb.setStatus === 'function') ccb.setStatus(st); } catch (e) { /* the chip is optional */ } }
+  function fatal(e) {
+    try {
+      root.innerHTML = '<aside class="err" role="alert"><p><b>估計範圍卡畫不出來</b><span>' + h(e && e.message ? e.message : e) + '</span></p></aside>';
+      status({ text: '資料有誤', tone: 'bad' });
+    } catch (x) { /* nothing more to do */ }
+  }
+  window.addEventListener('error', function (ev) { if (!ev.error && /ResizeObserver/.test(String(ev.message))) return; fatal(ev.error || ev.message || 'Script error'); });
+
+  var T = {
+    zh: { basis: { estimate: '推估 · 未實測', measured: '實測', mixed: '部分實測' }, tag: { estimate: '推估', measured: '實測' },
+      legEst: '推估範圍（低–高）', legMea: '實測值', total: '加總', largest: '最大一項', q: '你問的是', rec: '建議', opts: '下一步',
+      items: function (n) { return n + ' 項'; },
+      chip: function (b, n, m) { return b === 'measured' ? n + ' 項實測' : b === 'mixed' ? m + '/' + n + ' 實測' : n + ' 項推估'; },
+      bad: '估計範圍卡的資料有誤', example: '範例' },
+    en: { basis: { estimate: 'Estimate · not measured', measured: 'Measured', mixed: 'Partly measured' }, tag: { estimate: 'est.', measured: 'measured' },
+      legEst: 'Estimated range (low–high)', legMea: 'Measured value', total: 'Total', largest: 'Largest', q: 'Your question', rec: 'Recommended', opts: 'Next steps',
+      items: function (n) { return n + (n === 1 ? ' item' : ' items'); },
+      chip: function (b, n, m) { return b === 'measured' ? n + ' measured' : b === 'mixed' ? m + '/' + n + ' measured' : n + ' est.'; },
+      bad: 'The estimate-ranges data is wrong', example: 'Example' }
+  };
+  var EXAMPLE = '{"title":"…","items":[{"label":"重畫訊息","low":150,"high":600}],"unit":"ms"}';
+
+  function Bad(path, msg) { this.path = path; this.msg = msg; }
+  function num(v) { if (typeof v === 'number') return isFinite(v) ? v : null; if (typeof v === 'string' && v.trim() !== '' && isFinite(Number(v))) return Number(v); return null; }
+  function txt(v) { return v == null ? '' : String(v).trim(); }
+
+  function parse(raw) {
+    var d = raw;
+    if (typeof d === 'string') { try { d = JSON.parse(d); } catch (e) { throw new Bad('', 'JSON 無法解析：' + e.message); } }
+    if (!d || typeof d !== 'object' || Array.isArray(d)) throw new Bad('', '資料要是一個物件 { title, items, … }');
+    if (!Array.isArray(d.items) || !d.items.length) throw new Bad('items', '缺少 items（至少一項 { label, low, high }）');
+    var top = (d.basis === 'estimate' || d.basis === 'measured' || d.basis === 'mixed') ? d.basis : '';
+    var unit = txt(d.unit);
+    var items = d.items.map(function (it, i) {
+      if (!it || typeof it !== 'object') throw new Bad('items[' + i + ']', 'items[' + i + '] 要是物件 { label, low, high }');
+      var lo = num(it.low), hi = num(it.high), v = num(it.value);
+      if (lo == null && hi == null && v == null) throw new Bad('items[' + i + ']', 'items[' + i + '] 需要數字 low 與 high（或實測的 value）');
+      if (lo == null) lo = hi; if (hi == null) hi = lo;
+      if (lo != null && hi != null && lo > hi) { var t = lo; lo = hi; hi = t; }
+      var range = lo != null;
+      var b = (it.basis === 'estimate' || it.basis === 'measured') ? it.basis
+        : top === 'measured' ? 'measured' : top === 'estimate' ? 'estimate'
+        : (v != null && !range) ? 'measured' : 'estimate';
+      return { label: txt(it.label) || ('#' + (i + 1)), note: txt(it.note), lo: lo, hi: hi, v: v, range: range,
+        unit: txt(it.unit) || unit, basis: b };
+    });
+    var nm = items.filter(function (x) { return x.basis === 'measured'; }).length;
+    if (!top) top = nm === items.length ? 'measured' : nm ? 'mixed' : 'estimate';
+    var opts = Array.isArray(d.options) ? d.options.map(txt).filter(Boolean) : [];
+    var title = txt(d.title);
+    var lang = /[⺀-鿿]/.test(JSON.stringify(d)) ? 'zh' : 'en';
+    return { title: title, question: txt(d.question), basis: top, basisNote: txt(d.basisNote), unit: unit, items: items,
+      rec: txt(d.recommendation), opts: opts, confirm: txt(d.confirm), nm: nm, L: T[lang] };
+  }
+
+  function fmt(n) {
+    if (n == null) return '';
+    var a = Math.abs(n);
+    if (a >= 10000) return Math.round(n).toLocaleString('en-US');
+    if (a >= 100 || n === Math.round(n)) return String(Math.round(n * 10) / 10);
+    return String(Math.round(n * 100) / 100);
+  }
+  function lowOf(x) { return x.range ? x.lo : x.v; }
+  function highOf(x) { return x.range ? x.hi : x.v; }
+  function rangeText(lo, hi) { return lo === hi ? fmt(lo) : fmt(lo) + '–' + fmt(hi); }
+  function itemText(x) { return x.basis === 'measured' && x.v != null ? fmt(x.v) : rangeText(lowOf(x), highOf(x)); }
+
+  function nice(x) {
+    if (!(x > 0)) return 1;
+    var e = Math.pow(10, Math.floor(Math.log10(x))), f = x / e;
+    return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * e;
+  }
+  /* one scale per unit (items in different units cannot share a ruler); 0 is always on it */
+  function scales(items) {
+    var s = {};
+    items.forEach(function (x) {
+      var k = x.unit, lo = Math.min(lowOf(x), x.v == null ? Infinity : x.v), hi = Math.max(highOf(x), x.v == null ? -Infinity : x.v);
+      if (!s[k]) s[k] = { min: 0, max: 0 };
+      s[k].min = Math.min(s[k].min, lo); s[k].max = Math.max(s[k].max, hi);
+    });
+    Object.keys(s).forEach(function (k) {
+      var sc = s[k], span = sc.max - sc.min, step = nice((span || 1) / 4);
+      sc.min = Math.floor(sc.min / step) * step; sc.max = Math.ceil(sc.max / step) * step;
+      if (sc.max === sc.min) sc.max = sc.min + step;
+      sc.ticks = [];
+      for (var t = sc.min; t <= sc.max + step / 2; t += step) sc.ticks.push(Math.round(t / step) * step);
+      sc.pos = function (v) { return Math.max(0, Math.min(1, (v - sc.min) / (sc.max - sc.min))); };
+    });
+    return s;
+  }
+
+  /* the key value: the total when every item shares one unit (and there are 2+), else the widest item */
+  function key(d) {
+    var units = {}; d.items.forEach(function (x) { units[x.unit] = 1; });
+    var one = Object.keys(units).length === 1;
+    if (one && d.items.length > 1) {
+      var lo = 0, hi = 0;
+      d.items.forEach(function (x) { if (x.basis === 'measured' && x.v != null) { lo += x.v; hi += x.v; } else { lo += lowOf(x); hi += highOf(x); } });
+      return { text: rangeText(lo, hi), unit: d.items[0].unit, label: d.L.total, isTotal: true };
+    }
+    var top = d.items.slice().sort(function (a, b) { return highOf(b) - highOf(a); })[0];
+    return { text: itemText(top), unit: top.unit, label: d.items.length > 1 ? d.L.largest + ' · ' + top.label : top.label, isTotal: false };
+  }
+
+  var TONE = { estimate: 't-warn', measured: 't-good', mixed: 't-info' };
+
+  function chart(d) {
+    var sc = scales(d.items), units = Object.keys(sc), shared = units.length === 1, L = d.L;
+    var mixedItems = d.nm > 0 && d.nm < d.items.length;
+    var out = '<div class="rows">';
+    if (shared) {
+      var s0 = sc[units[0]];
+      out += '<div class="ax-l"></div><div class="ax" aria-hidden="true">' + s0.ticks.map(function (t, i) {
+        return '<span class="' + (i === 0 ? 'first' : i === s0.ticks.length - 1 ? 'last' : '') + '" style="--x:' + s0.pos(t) + '">' + h(fmt(t)) + (i === s0.ticks.length - 1 && units[0] ? ' ' + h(units[0]) : '') + '</span>';
+      }).join('') + '</div><div class="ax-r"></div>';
+    }
+    d.items.forEach(function (x) {
+      var s = sc[x.unit], est = x.basis === 'estimate';
+      var grid = s.ticks.slice(1, -1).map(function (t) { return '<i class="gl" style="--x:' + s.pos(t) + '"></i>'; }).join('');
+      var mark = '';
+      if (x.range) mark += '<span class="bar ' + (est ? 'est' : 'mea') + '" style="--a:' + s.pos(x.lo) + ';--b:' + s.pos(x.hi) + '"></span>';
+      else if (!est) mark += '<span class="stem" style="--a:' + s.pos(Math.min(0, x.v)) + ';--b:' + s.pos(Math.max(0, x.v)) + '"></span>';
+      if (x.v != null && (!est || !x.range)) mark += '<span class="dot" style="--v:' + s.pos(x.v) + '"></span>';
+      var vt = itemText(x);
+      out += '<div class="row">' +
+        '<div class="lb"><span class="lt">' + h(x.label) + '</span>' + (x.note ? '<span class="ln">' + h(x.note) + '</span>' : '') + '</div>' +
+        '<div class="tr" aria-hidden="true" title="' + h(x.label + ' · ' + vt + (x.unit ? ' ' + x.unit : '')) + '">' + grid + mark + '</div>' +
+        '<div class="vl ' + (est ? 'est' : 'mea') + '"><b>' + h(vt) + '</b>' + (x.unit ? '<small>' + h(x.unit) + '</small>' : '') +
+        (mixedItems ? '<em class="tag ' + (est ? 't-warn' : 't-info') + '">' + h(L.tag[x.basis]) + '</em>' : '') + '</div>' +
+        '</div>';
+    });
+    out += '</div>';
+    var hasEst = d.nm < d.items.length, hasMea = d.nm > 0, k = key(d);
+    out += '<div class="lg"><div class="lg-k">' +
+      (hasEst ? '<span><i class="sw est"></i>' + h(L.legEst) + '</span>' : '') +
+      (hasMea ? '<span><i class="sw mea"></i>' + h(L.legMea) + '</span>' : '') + '</div>' +
+      (k.isTotal ? '<span class="tot"><em>' + h(L.total) + '</em><b>' + h(k.text) + '</b>' + (k.unit ? ' ' + h(k.unit) : '') + '</span>' : '') + '</div>';
+    return out;
+  }
+
+  function draw() {
+    var d;
+    try { d = parse(window.ccb ? ccb.data : null); }
+    catch (e) {
+      if (!(e instanceof Bad)) throw e;
+      root.innerHTML = '<div class="full"><aside class="err" role="alert"><p><b>' + h(T.zh.bad) + '</b><span>' + h(e.msg) + '</span></p>' +
+        '<p class="em">' + h(T.zh.example) + '：<code>' + h(EXAMPLE) + '</code></p></aside></div>' +
+        '<div class="mini t-neutral"><b>!</b><span class="ms">' + h(e.msg) + '</span></div>';
+      status({ text: '資料有誤', tone: 'bad' });
+      return;
+    }
+    var L = d.L, tone = TONE[d.basis], badge = '<span class="pill ' + tone + '">' + h(L.basis[d.basis]) + '</span>';
+    var k = key(d);
+    var html = '<div class="full">' +
+      '<header class="hd">' + (d.title ? '<h3>' + h(d.title) + '</h3>' : '<span></span>') + badge + '</header>' +
+      (d.basisNote ? '<div class="hd-sub"><p class="bn">' + h(d.basisNote) + '</p></div>' : '') +
+      (d.question ? '<blockquote class="q"><b>' + h(L.q) + '</b><span>' + h(d.question) + '</span></blockquote>' : '') +
+      '<section class="ch">' + chart(d) + '</section>' +
+      (d.rec ? '<p class="rec"><b>' + h(L.rec) + '</b><span>' + h(d.rec) + '</span></p>' : '') +
+      (d.opts.length ? '<div class="opts"><h4>' + h(L.opts) + '</h4><ol>' + d.opts.map(function (o, i) { return '<li><i>' + (i + 1) + '</i><span>' + h(o) + '</span></li>'; }).join('') + '</ol></div>' : '') +
+      (d.confirm ? '<p class="cf"><i>?</i><span>' + h(d.confirm) + '</span></p>' : '') +
+      '</div>' +
+      '<div class="mini ' + (d.basis === 'estimate' ? 't-warn' : d.basis === 'measured' ? 't-good' : 't-info') + '">' + badge +
+      '<b>' + h(k.text) + (k.unit ? '<small>' + h(k.unit) + '</small>' : '') + '</b>' +
+      '<span class="ms">' + h(k.isTotal ? k.label + ' · ' + L.items(d.items.length) : k.label) + '</span></div>';
+    root.innerHTML = html;
+    var chip = L.chip(d.basis, d.items.length, d.nm) + ' · ' + k.text + (k.unit ? ' ' + k.unit : '');
+    status({ text: chip, tone: d.basis === 'measured' ? 'good' : 'warning' });
+  }
+
+  function surface() { return (window.ccb && ccb.surface) || document.documentElement.getAttribute('data-surface') || 'chat'; }
+  function applySize(sz) {
+    var px = (sz && sz.px) || (window.ccb && ccb.size && ccb.size.px) || {};
+    var sf = surface(), narrowTile = px.width > 0 && px.width <= 210;
+    /* height only counts on the Board (fixed tile); in a pin the page grows with its content */
+    var tiny = sf === 'board' ? (narrowTile || (px.height > 0 && px.height <= 150)) : sf === 'pinned' ? narrowTile : false;
+    root.setAttribute('data-tiny', tiny ? '1' : '0');
+  }
+  function snap() { try { return JSON.stringify(window.ccb ? ccb.data : null); } catch (e) { return String(Math.random()); } }
+  /* ccb-keepview: new data (ccb.onData) redraws inside the kept frame; this keeps the view across that redraw:
+     scroll positions and the focused control (matched by their place in the tree) and loaded pictures (same src). */
+  function kvKey(root, el) { var p = [], n, s, c, i; for (n = el; n && n !== root; n = n.parentElement) { c = (n.getAttribute('class') || '').split(' ')[0]; i = 0; s = n; while ((s = s.previousElementSibling)) if (s.tagName === n.tagName && (s.getAttribute('class') || '').split(' ')[0] === c) i++; p.push(n.tagName + '.' + c + ':' + i); } return p.join('/'); }
+  function saveView(root) {
+    var v = { s: {}, n: 0, f: null, img: {} }, all = root.querySelectorAll('*'), i, el, a = document.activeElement;
+    for (i = 0; i < all.length; i++) { el = all[i]; if (el.scrollTop || el.scrollLeft) { v.s[kvKey(root, el)] = [el.scrollTop, el.scrollLeft]; v.n++; } }
+    if (a && a !== root && root.contains(a)) v.f = kvKey(root, a);
+    all = root.querySelectorAll('img'); for (i = 0; i < all.length; i++) if (all[i].complete && all[i].naturalWidth && all[i].getAttribute('src')) v.img[all[i].getAttribute('src')] = all[i];
+    return v;
+  }
+  function restoreView(root, v) {
+    var all, i, j, el, k, e, old, at;
+    all = root.querySelectorAll('img');
+    for (i = 0; i < all.length; i++) {
+      el = all[i]; old = v.img[el.getAttribute('src')];
+      if (!old || old === el || old.isConnected) continue;
+      delete v.img[el.getAttribute('src')];
+      for (j = old.attributes.length - 1; j >= 0; j--) if (!el.hasAttribute(old.attributes[j].name)) old.removeAttribute(old.attributes[j].name);
+      for (j = 0; j < el.attributes.length; j++) { at = el.attributes[j]; if (old.getAttribute(at.name) !== at.value) old.setAttribute(at.name, at.value); }
+      el.replaceWith(old);
+    }
+    if (!v.n && !v.f) return;
+    all = root.querySelectorAll('*');
+    for (i = 0; i < all.length; i++) {
+      el = all[i]; k = kvKey(root, el); e = v.s[k];
+      if (e) { el.scrollTop = e[0]; el.scrollLeft = e[1]; }
+      if (v.f && k === v.f) { try { el.focus({ preventScroll: true }); } catch (x) { /* not focusable */ } }
+    }
+  }
+  /* ccb-keepview:end */
+  var last = null;
+  function redraw() { last = snap(); var kv = saveView(root); try { applySize(); draw(); restoreView(root, kv); } catch (e) { fatal(e); } }
+  redraw();
+  if (window.ccb && typeof ccb.onData === 'function') ccb.onData(function () { redraw(); });
+  if (window.ccb && typeof ccb.onSize === 'function') ccb.onSize(function (sz) { applySize(sz); });
+  setInterval(function () { if (snap() !== last) redraw(); }, 700);
+})();
+</script>

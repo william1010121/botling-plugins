@@ -1,65 +1,256 @@
 <style>
+/* ccb-layout:start — copied from ccb-components/layout.css by scripts/sync-layout.py; edit there, not here */
+:root{--ccb-space:var(--ccb-density-space, 4px);--ccb-rad:var(--ccb-density-radius, 4px);--ccb-edge-y:calc(var(--ccb-space) * 1.5);--ccb-edge-x:calc(var(--ccb-space) * 3);--ccb-stroke:1px;--ccb-tap:44px;--ccb-line:var(--ccb-density-line, 1.4);--ccb-font-2xs:10px;--ccb-font-xs:11px;--ccb-font-sm:12px;--ccb-font-md:13px;--ccb-font-base:14px;--ccb-font-lg:16px;--ccb-font-xl:20px;--ccb-font-num:28px;--ccb-font-hero:40px;--ccb-gridline:1px;--ccb-bar:18px;--ccb-row-h:30px;--ccb-chart-h:132px;--ccb-plot-h:200px;--ccb-meter:5px;--ccb-dot:8px;--ccb-list-row:24px}
+html[data-surface="chat"]{--ccb-edge-x:0px}
+/* ccb-layout:end */
   html,body,#card{margin:0;background:transparent!important}
-  html[data-surface="board"],html[data-surface="board"] body{height:100%}
-  .card{border:0;background:none;border-radius:0;padding:12px;box-sizing:border-box;display:flex;flex-direction:column;gap:8px;min-width:0;color:#EDEDF0;font-family:-apple-system,"PingFang TC",sans-serif}
-  html[data-surface="board"] .card{height:100%}
-  .title{font-size:15px;font-weight:600;line-height:20px;overflow-wrap:anywhere;padding-right:28px}
-  /* Natural height everywhere: the picture sets its own height from the width (no flex-grown or fixed-height boxes). */
-  .pic{display:block;width:100%;margin:0;padding:0;border:0;background:transparent;cursor:zoom-in}
-  .pic:focus-visible{outline:2px solid #4C8DFF;outline-offset:2px}
-  .pic img{display:block;width:100%;height:auto;border:0}
-  html[data-surface="board"] .pic{flex:1 1 0;min-height:0;overflow:hidden}
-  html[data-surface="board"] .pic img{height:100%;object-fit:contain;object-position:left top}
-  .err{display:flex;flex-direction:column;justify-content:center;gap:8px;min-height:80px;color:#A0A0A8;font-size:13px;line-height:18px;overflow-wrap:anywhere}
-  .err .em{white-space:pre-wrap;max-height:9em;overflow:hidden}
-  .err .hint{font-size:12px;opacity:.8}
-  html[data-surface="board"] .err .hint{display:none}
-  .empty{display:flex;align-items:center;justify-content:center;min-height:80px;color:#A0A0A8;font-size:13px;text-align:center;padding:0 12px;overflow-wrap:anywhere}
-  html[data-surface="board"] .card{container-type:normal}
-  @container (max-width:200px){.title{font-size:13px}}
-  @container (max-height:150px){html[data-surface="board"] .title{display:none}}
+  [hidden]{display:none!important}
+  html[data-surface="board"],html[data-surface="board"] body,html[data-surface="board"] #ccb-root{height:100%}
+  .card{border:0;background:none;border-radius:0;padding:var(--ccb-edge-y) var(--ccb-edge-x);box-sizing:border-box;display:flex;flex-direction:column;gap:calc(var(--ccb-space) * 2);min-width:0;
+    color:#EDEDF0;font-family:-apple-system,"PingFang TC",sans-serif;-webkit-font-smoothing:antialiased}
+  :is(html[data-surface="board"],html[data-fill]) .card{height:100%;overflow:hidden}
+  .head{display:flex;align-items:baseline;gap:calc(var(--ccb-space) * 2);min-width:0;padding-right:calc(var(--ccb-space) * 7.5)}
+  .title{flex:1 1 auto;min-width:0;font-size:calc((var(--ccb-font-base) + var(--ccb-font-lg)) / 2);font-weight:600;line-height:calc(var(--ccb-space) * 5);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .main{display:flex;flex-direction:column;gap:calc(var(--ccb-space) * 2);min-width:0;min-height:0}
+  /* The picture box: its size comes from the picture's ratio (--ar, kept from the last picture; 16/9 before the first),
+     never from the <img>, so loading, a failed picture or no picture keep the same box. */
+  .pic{position:relative;display:block;flex:none;width:min(100%, calc(var(--ccb-space) * 160 * var(--ar,16/9)));aspect-ratio:var(--ar,16/9);max-height:calc(var(--ccb-space) * 160);margin:0;padding:0;border:0;border-radius:calc(var(--ccb-rad) * 0.75);background:transparent;cursor:zoom-in;
+    font:inherit;color:inherit;overflow:hidden;transition:opacity .15s ease,transform .15s ease}
+  .pic:not(:disabled):hover{opacity:.92}
+  .pic:not(:disabled):active{transform:scale(.995);opacity:.85}
+  .pic:disabled{cursor:default}
+  .pic:focus-visible{outline:calc(var(--ccb-stroke) * 2) solid #4C8DFF;outline-offset:calc(var(--ccb-stroke) * 2)}
+  .pic img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;object-position:left top;border:0}
+  .ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--ccb-space);padding:calc(var(--ccb-space) * 3);box-sizing:border-box;text-align:center;
+    background:rgba(255,255,255,.04);border:var(--ccb-stroke) dashed rgba(255,255,255,.14);border-radius:inherit;color:#A0A0A8;overflow:hidden}
+  .ph .pt{font-size:var(--ccb-font-md);line-height:calc(var(--ccb-space) * 4.5);font-weight:600;color:#C8C8D0}
+  .ph.bad .pt{color:#FF8A8A}
+  .ph .ps{max-width:100%;font-size:var(--ccb-font-sm);line-height:calc(var(--ccb-space) * 4);overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .flag{position:absolute;left:calc(var(--ccb-space) * 1.5);top:calc(var(--ccb-space) * 1.5);display:inline-flex;align-items:center;gap:calc(var(--ccb-space) * 1.5);max-width:calc(100% - var(--ccb-space) * 3);box-sizing:border-box;
+    padding:var(--ccb-space) calc(var(--ccb-space) * 2.5);border-radius:999px;background:rgba(27,27,31,.88);color:#EDEDF0;font-size:var(--ccb-font-sm);line-height:calc(var(--ccb-space) * 4);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .flag::before{content:"";flex:none;width:calc(var(--ccb-dot) * 0.875);height:calc(var(--ccb-dot) * 0.875);border-radius:50%;background:#F7C27F}
+  .flag.bad::before{background:#FF6B6B}
+  /* Board and a sized panel: the picture box keeps the picture's own ratio and shrinks to fit, texts follow right under it. */
+  :is(html[data-surface="board"],html[data-fill]) .main{flex:1 1 0}
+  :is(html[data-surface="board"],html[data-fill]) .pic{flex:0 1 auto;width:100%;min-height:0;max-height:100%}
+  .side{display:flex;flex-direction:column;gap:calc(var(--ccb-space) * 1.5);min-width:0;flex:none}
+  .caption{font-size:var(--ccb-font-md);line-height:calc(var(--ccb-space) * 4.5);color:#A0A0A8;overflow-wrap:anywhere}
+  .note{font-size:var(--ccb-font-md);line-height:calc(var(--ccb-space) * 4.5);color:#EDEDF0;padding:calc(var(--ccb-space) * 1.5) calc(var(--ccb-space) * 2.5);border-left:calc(var(--ccb-stroke) * 2) solid #F7C27F;background:rgba(247,194,127,.07);border-radius:0 calc(var(--ccb-rad) * 0.75) calc(var(--ccb-rad) * 0.75) 0;overflow-wrap:anywhere;white-space:pre-wrap}
+  .meta{display:flex;flex-wrap:wrap;align-items:center;gap:calc(var(--ccb-space) * 1.5) calc(var(--ccb-space) * 2.5);font-size:var(--ccb-font-sm);line-height:calc(var(--ccb-space) * 4);color:#A0A0A8}
+  .pill{display:inline-flex;align-items:center;gap:calc(var(--ccb-space) * 1.5);max-width:100%;box-sizing:border-box;padding:calc(var(--ccb-space) * 0.5) calc(var(--ccb-space) * 2.5);border-radius:999px;background:rgba(255,255,255,.07);color:#EDEDF0;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pill::before{content:"";flex:none;width:calc(var(--ccb-dot) * 0.875);height:calc(var(--ccb-dot) * 0.875);border-radius:50%;background:#A0A0A8}
+  .pill.good::before{background:#4FD18B}.pill.warning::before{background:#F7C27F}.pill.bad::before{background:#FF6B6B}.pill.info::before,.pill.neutral::before{background:#4C8DFF}
+  .when{font-variant-numeric:tabular-nums}
+  .badge{display:none;position:absolute;left:calc(var(--ccb-space) * 1.5);bottom:calc(var(--ccb-space) * 1.5);max-width:calc(100% - var(--ccb-space) * 3);font-size:var(--ccb-font-sm);line-height:calc(var(--ccb-space) * 4);padding:var(--ccb-space) calc(var(--ccb-space) * 2.5);background:rgba(27,27,31,.86)}
+  .err{display:flex;flex-direction:column;gap:var(--ccb-space);font-size:var(--ccb-font-md);line-height:calc(var(--ccb-space) * 4.5);color:#A0A0A8;overflow-wrap:anywhere}
+  .err .mt{color:#FF8A8A;font-weight:600}
+  .err .em{white-space:pre-wrap;max-height:calc(var(--ccb-space) * 4.5 * 6);overflow:hidden}
+  .err .hint{font-size:var(--ccb-font-sm);line-height:calc(var(--ccb-space) * 4);opacity:.85}
+
+  /* Wide and short: texts beside the picture. */
+  @container (min-width:420px) and (max-height:330px){
+    :is(html[data-surface="board"],html[data-fill]) .main{flex-direction:row;gap:calc(var(--ccb-space) * 3)}
+    :is(html[data-surface="board"],html[data-fill]) .main .pic{flex:0 1 auto;height:100%;width:auto;min-width:0;max-width:65%}
+    :is(html[data-surface="board"],html[data-fill]) .main .side{flex:1 1 calc(var(--ccb-space) * 40);min-width:calc(var(--ccb-space) * 35);max-width:calc(var(--ccb-space) * 75);overflow:hidden;justify-content:center}
+    :is(html[data-surface="board"],html[data-fill]) .err .em{max-height:calc(var(--ccb-space) * 4.5 * 3)}
+  }
+  @container (max-height:330px){
+    :is(html[data-surface="board"],html[data-fill]) .note{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal}
+  }
+  @container (max-height:250px){
+    :is(html[data-surface="board"],html[data-fill]) .caption{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+    :is(html[data-surface="board"],html[data-fill]) .err .hint{display:none}
+  }
+  @container (max-height:250px) and (max-width:419px){
+    :is(html[data-surface="board"],html[data-fill]) .note{display:none}
+  }
+  @container (max-width:200px){.title{font-size:var(--ccb-font-md);line-height:calc(var(--ccb-space) * 4.5)}}
+  /* About one cell: just the picture with its key status on it. */
+  @container (max-height:190px) and (max-width:419px){
+    :is(html[data-surface="board"],html[data-fill]) .head,:is(html[data-surface="board"],html[data-fill]) .side{display:none}
+    :is(html[data-surface="board"],html[data-fill]) .badge{display:inline-flex}
+    :is(html[data-surface="board"],html[data-fill]) .card{padding:var(--ccb-edge-y) calc(var(--ccb-space) * 2);justify-content:center}
+    :is(html[data-surface="board"],html[data-fill]) .main{flex:0 1 auto}
+  }
+  @container (max-height:120px){
+    :is(html[data-surface="board"],html[data-fill]) .head,:is(html[data-surface="board"],html[data-fill]) .side{display:none}
+    :is(html[data-surface="board"],html[data-fill]) .badge{display:inline-flex}
+    :is(html[data-surface="board"],html[data-fill]) .card{padding:calc(var(--ccb-space) * 1.5);justify-content:center}
+    :is(html[data-surface="board"],html[data-fill]) .main{flex:0 1 auto}
+  }
+  @container (max-height:190px){.ph .ps{display:none}.ph{padding:calc(var(--ccb-space) * 2) calc(var(--ccb-space) * 2) calc(var(--ccb-space) * 8)}}
+  @container (max-width:300px){.flag{font-size:var(--ccb-font-xs);padding:calc(var(--ccb-space) * 0.5) calc(var(--ccb-space) * 2)}}
 </style>
-<div class="card" id="card"></div>
+<div class="card" id="card">
+  <div class="head" hidden><div class="title"></div></div>
+  <div class="main">
+    <button class="pic" type="button" disabled>
+      <div class="ph"><div class="pt">Loading picture…</div><div class="ps" hidden></div></div>
+      <span class="flag" hidden></span>
+      <span class="pill badge" hidden></span>
+    </button>
+    <div class="side" hidden>
+      <div class="err" hidden><div class="mt">Could not make the picture</div><div class="em"></div><div class="hint" hidden>Copy script-image.conf.example to script-image.conf (next to run.sh) and set script=/abs/path, or use a preprocess script with &lt;show command=…&gt;.</div></div>
+      <div class="caption" hidden></div>
+      <div class="note" hidden></div>
+      <div class="meta" hidden><span class="pill" hidden></span><span class="when" hidden></span></div>
+    </div>
+  </div>
+</div>
 <script>
 (function(){
+  /* One fixed skeleton: every update changes text and attributes in place. A new picture is decoded off screen
+     (img.decode(), load event as fallback) and swapped in only when ready, so the old one stays until then;
+     only the latest request may swap (an older decode that finishes late is dropped). */
   var card=document.getElementById('card');
-  function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e}
+  function q(s){return card.querySelector(s)}
+  var E={head:q('.head'),title:q('.title'),pic:q('.pic'),ph:q('.ph'),pt:q('.ph .pt'),ps:q('.ph .ps'),flag:q('.flag'),badge:q('.badge'),
+    side:q('.side'),err:q('.err'),em:q('.err .em'),hint:q('.err .hint'),caption:q('.caption'),note:q('.note'),meta:q('.meta'),pill:q('.meta .pill'),when:q('.when')};
+  var TONES={good:1,warning:1,bad:1,neutral:1,info:1};
+  function str(v){return v==null?'':typeof v==='object'?'':String(v).trim()}
+  function setText(n,v){v=v||'';if(n.textContent!==v)n.textContent=v;if(n.hidden!==!v)n.hidden=!v}
+  function setAttr(n,k,v){if(v){if(n.getAttribute(k)!==v)n.setAttribute(k,v)}else if(n.hasAttribute(k))n.removeAttribute(k)}
+  function setPill(n,st,extra){
+    if(!st){n.hidden=true;return}
+    var c='pill '+(extra?extra+' ':'')+st.tone;
+    if(n.className!==c)n.className=c;
+    setText(n,st.text);setAttr(n,'title',st.text);
+  }
   function fileUrl(p){
     p=String(p||'').trim();
-    if(/^file:\/\//i.test(p))return p;
+    if(/^(file|data):/i.test(p))return p;
     if(p.indexOf('~/')===0)p=(ccb.home||'/Users/'+(ccb.user||''))+p.slice(1);
     return 'file://'+p.split('/').map(encodeURIComponent).join('/');
   }
-  function draw(d){
-    d=d&&typeof d==='object'?d:{};
-    if(d.error){
-      card.textContent='';
-      if(d.title)card.appendChild(el('div','title',String(d.title)));
-      var eb=el('div','err');
-      eb.appendChild(el('div','em',String(d.error)));
-      eb.appendChild(el('div','hint','Create script-image.conf from script-image.conf.example (next to run.sh) and set script=/abs/path.'));
-      card.appendChild(eb);
-      try{ccb.setStatus({text:'error',tone:'bad'})}catch(e){}
+  function imgSrc(p){
+    if(!p)return '';
+    if(/^data:image\//i.test(p))return p;
+    var s='';
+    try{s=ccb.image(p)||(/^file:\/\//i.test(p)?ccb.image(decodeURI(p.slice(7))):'')}catch(e){}
+    return s||'';
+  }
+  function baseName(p){if(/^data:/i.test(p))return '';var m=/([^\/]+)\/?$/.exec(p);return m?decodeURI(m[1]):p}
+  /* status: "text" or {text, tone}; else an "iteration N[/M]" or "it N" in the title; else none. */
+  function getStatus(d,title){
+    var s=d.status;
+    if(s&&typeof s==='object'){var t=str(s.text);if(t)return{text:t,tone:TONES[s.tone]?s.tone:'neutral'}}
+    else if(str(s))return{text:str(s),tone:'neutral'};
+    var m=/\b(?:iteration|iter|it|upd|epoch|step)\s*[#:]?\s*(\d[\d,.]*[kMB]?)(?:\s*\/\s*(\d[\d,.]*[kMB]?))?/i.exec(title);
+    if(m)return{text:'it '+m[1]+(m[2]?'/'+m[2]:''),tone:'good'};
+    return null;
+  }
+  function pad(n){return(n<10?'0':'')+n}
+  function when(v){
+    if(v==null||v==='')return '';
+    var d=null;
+    if(typeof v==='number'&&isFinite(v))d=new Date(v<1e12?v*1000:v);
+    else if(/^\d{4}-\d{2}-\d{2}/.test(String(v))){d=new Date(String(v).replace(/([+-]\d{2})(\d{2})$/,'$1:$2'));if(isNaN(d))d=null}
+    if(!d)return String(v);
+    var now=new Date(),hm=pad(d.getHours())+':'+pad(d.getMinutes());
+    if(d.toDateString()===now.toDateString())return 'Updated '+hm;
+    return 'Updated '+(d.getMonth()+1)+'/'+d.getDate()+' '+hm;
+  }
+  var lastStatus='';
+  function setStatus(o){var k=JSON.stringify(o);if(k===lastStatus)return;lastStatus=k;try{ccb.setStatus(o)}catch(e){}}
+
+  /* ---- picture ---- */
+  var shown={img:null,src:'',path:''};   /* the picture on screen */
+  var want=null;                          /* the src last asked for ('' = none); null before the first draw */
+  var seq=0;                              /* bumps on every new request; a decode only swaps while it is still the latest */
+  var title='',st=null,mode='loading',modePath='',errText='';
+  var PH={loading:'Loading picture…',empty:'No image',missing:'Image not found',broken:'Picture could not be loaded',error:'Could not make the picture'};
+  var FLAG={empty:'No new image · showing the last one',missing:'Image not found · showing the last one',broken:'New picture failed · showing the last one',error:'Script error · showing the last picture'};
+
+  function decoded(n){
+    return new Promise(function(res,rej){
+      var done=false;
+      function ok(){if(done)return;done=true;if(n.naturalWidth&&n.naturalHeight)res();else rej()}
+      function bad(){if(!done){done=true;rej()}}
+      function viaLoad(){if(n.complete)(n.naturalWidth?ok():bad());else{n.addEventListener('load',ok);n.addEventListener('error',bad)}}
+      if(typeof n.decode==='function')n.decode().then(ok,viaLoad);else viaLoad();
+    });
+  }
+  function paintPicState(){
+    var has=!!shown.img;
+    E.ph.hidden=has;
+    if(!has){
+      setText(E.pt,PH[mode]||PH.loading);
+      var bad=mode==='error'||mode==='broken'||mode==='missing';
+      if(E.ph.classList.contains('bad')!==bad)E.ph.classList.toggle('bad',bad);
+      setText(E.ps,mode==='error'?errText.split('\n')[0]:(mode==='missing'||mode==='broken')?baseName(modePath):'');
+    }
+    var f=has?(FLAG[mode]||''):'';
+    setText(E.flag,f);setAttr(E.flag,'title',f);
+    var fc='flag'+(mode==='error'||mode==='broken'?' bad':'');
+    if(E.flag.className!==fc)E.flag.className=fc;
+    E.pic.disabled=!has;
+    setAttr(E.pic,'title',has?'Open full size':'');
+    setAttr(E.pic,'aria-label',has?'Open full size: '+(title||'image'):(PH[mode]||''));
+  }
+  function swapIn(n,src,path){
+    var ar=n.naturalWidth+'/'+n.naturalHeight;
+    if(E.pic.style.getPropertyValue('--ar')!==ar)E.pic.style.setProperty('--ar',ar);
+    n.alt=title||'picture';
+    if(shown.img)shown.img.replaceWith(n);else E.pic.insertBefore(n,E.flag);
+    shown={img:n,src:src,path:path};
+    mode='ok';paintPicState();
+    if(!st)drawStatus();
+  }
+  /* m: what to show when there is no src (empty | missing | error). */
+  function setPicture(path,src,m){
+    if(src){
+      if(src===want)return;              /* same picture asked again: touch nothing */
+      want=src;var my=++seq;
+      if(shown.img&&shown.src===src){shown.path=path;mode='ok';paintPicState();return}
+      mode='loading';modePath=path;paintPicState();
+      var n=new Image();
+      n.decoding='async';
+      n.src=src;
+      decoded(n).then(function(){if(my===seq)swapIn(n,src,path)},function(){
+        if(my!==seq)return;
+        mode='broken';modePath=path;paintPicState();if(!st)drawStatus();
+      });
       return;
     }
-    var title=d.title?String(d.title):'';
-    var path=String(d.image||'').trim();
-    card.textContent='';
-    if(title)card.appendChild(el('div','title',title));
-    var src=path?(/^data:image\//.test(path)?path:ccb.image(path)||ccb.image(path.replace(/^file:\/\//,''))):'';
-    if(src){
-      var b=el('div','pic');b.tabIndex=0;b.setAttribute('role','button');b.title='Open full size';b.setAttribute('aria-label','Open full size: '+(title||'image'));
-      var im=document.createElement('img');im.alt=title;im.src=src;
-      im.onerror=function(){b.replaceWith(el('div','empty','Image not found'))};
-      b.appendChild(im);
-      var open=function(){try{ccb.open(fileUrl(path),title||'Image')}catch(e){}};
-      b.onclick=open;
-      b.onkeydown=function(e){if(e.isComposing||e.keyCode===229)return;if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}};
-      card.appendChild(b);
-    }else card.appendChild(el('div','empty',path?'Image not found':'No image'));
-    /* caption and note are accepted but intentionally not drawn: the card shows only title + picture. */
-    try{ccb.setStatus({text:src?'ok':'error',tone:src?'good':'bad'})}catch(e){}
+    want='';++seq;                       /* drops any decode still running */
+    mode=m;modePath=path;paintPicState();
   }
+
+  function drawStatus(){
+    if(mode==='error'){setStatus({text:'error',tone:'bad'});return}
+    if(st){setStatus(st);return}
+    if(mode==='ok')setStatus({text:(title||'ok').slice(0,14),tone:'neutral'});
+    else if(mode==='loading')setStatus({text:(title||'loading').slice(0,14),tone:'neutral'});
+    else setStatus({text:mode==='empty'?'no image':mode==='broken'?'not loaded':'not found',tone:'warning'});
+  }
+
+  function draw(d){
+    if(typeof d==='string')d={caption:d};
+    d=d&&typeof d==='object'?d:{};
+    title=str(d.title);
+    setText(E.title,title);setAttr(E.title,'title',title);E.head.hidden=!title;
+    if(shown.img&&shown.img.alt!==(title||'picture'))shown.img.alt=title||'picture';
+    st=getStatus(d,title);
+    errText=str(d.error);
+    var path=str(d.image);
+    if(errText)setPicture(path,'','error');
+    else setPicture(path,imgSrc(path),path?'missing':'empty');
+    /* texts beside / under the picture */
+    E.err.hidden=!errText;
+    setText(E.em,errText);
+    E.hint.hidden=!/script-image\.conf/.test(errText);
+    setText(E.caption,str(d.caption));
+    setText(E.note,str(d.note));
+    var up=when(d.updated);
+    setPill(E.pill,st);
+    setText(E.when,up);setAttr(E.when,'title',up?String(d.updated):'');
+    E.meta.hidden=!st&&!up;
+    E.side.hidden=E.err.hidden&&E.caption.hidden&&E.note.hidden&&E.meta.hidden;
+    setPill(E.badge,st,'badge');
+    paintPicState();                     /* title / error line may have changed under the same mode (idempotent) */
+    drawStatus();
+  }
+  E.pic.addEventListener('click',function(){if(shown.img)try{ccb.open(fileUrl(shown.path),title||'Image')}catch(e){}});
   draw(ccb.data);
   try{ccb.onData(function(d){draw(d)})}catch(e){}
 })();

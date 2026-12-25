@@ -3,7 +3,7 @@ Sizes: 2x2, 4x2
 Icon: cpu
 Command: python3 "$BOTLING_DATA_DIR/plugins/botling-components-basic/scripts/cpu-load.py"
 
-The command measures live and prints JSON (without `nextStep` or the per-process `note`/`flag`); the bot can also supply its own data (`<show name="cpu-load">JSON</show>`). `headline`, `nextStep` and each process's `note`/`flag` are optional. No user answer is needed (the component never calls `ccb.answer`).
+The command is made for macOS (`top`); on Linux it fills only part of the data, so a bot should send the data itself there. The command measures live and prints JSON (without `nextStep` or the per-process `note`/`flag`); the bot can also supply its own data (`<show name="cpu-load">JSON</show>`). `headline`, `nextStep` and each process's `note`/`flag` are optional. No user answer is needed (the component never calls `ccb.answer`).
 
 ## Data format (window.ccb.data)
 

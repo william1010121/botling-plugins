@@ -1,9 +1,10 @@
-Disk usage breakdown: shows used/total space of the Mac Data volume, a donut chart, and a bar list of what takes up the space (read-only, no delete actions). Show it with `<show name="disk-usage-breakdown"></show>`; the default Command supplies the data automatically.
+Disk usage breakdown: shows used/total space of the Mac Data volume (the Command works on macOS only; on Linux it cannot read the totals), a donut chart, and a bar list of what takes up the space (read-only, no delete actions). Show it with `<show name="disk-usage-breakdown"></show>`; the default Command supplies the data automatically.
 Command: python3 "$BOTLING_DATA_DIR/plugins/botling-components-basic/scripts/disk-usage.py"
 Detail command: python3 "$BOTLING_DATA_DIR/plugins/botling-components-basic/scripts/disk-usage.py" --force {scan}
 Icon: internaldrive
 Refresh: manual
 Sizes: 4x2, 2x2, 1x1
+Pin only: yes
 
 **Recommended usage**: `<show name="disk-usage-breakdown"></show>`. The user does not need to answer anything; the component never calls `ccb.answer`.
 
@@ -33,6 +34,6 @@ One responsive, frameless layout (no border, background or radius of its own, at
 
 Content left out at small sizes is unchanged from before, but is now named: below about 300px tall the donut is small and the category list, snapshots, warnings and Refresh are not shown, and a one-line note says how many categories and warnings are hidden; below about 150px tall, or about 170px wide (1x1), only "used/total" is shown. `Sizes: 4x2, 2x2, 1x1` is only the initial pin hint.
 
-The data format, parsing (JSON string, `{"output": "..."}` wrapper), units (`unit` default GB), rounding, thresholds, sorting (by size, ties keep their order), missing-vs-zero handling, the empty state, the read-only behaviour, the Command / Detail command / Refresh / Icon lines and the pin chip above are unchanged. The donut and the bars are shares of max(used, sum of the listed categories), not of the volume total; categories can overlap and "Unclassified" is only what the data reports. Every time the card receives data, even identical data (and after a successful Refresh), it redraws and sets the chip again.
+The data format, parsing (JSON string, `{"output": "..."}` wrapper), units (`unit` default GB), rounding, thresholds, sorting (by size, ties keep their order), missing-vs-zero handling, the empty state, the read-only behaviour, the Command / Detail command / Refresh / Icon lines and the pin chip above are unchanged. The donut and the bars are shares of max(used, sum of the listed categories), not of the volume total; categories can overlap and "Unclassified" is only what the data reports. Every time the card receives data (and after a successful Refresh), it redraws in place and sets the chip again; an open snapshot list and the scroll position stay.
 - When pinned, the status chip shows "409/460 GB", in warning tone when used space exceeds 85%.
 - Light and dark themes are both supported.

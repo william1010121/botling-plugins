@@ -3,7 +3,7 @@
 export PATH="$PATH:/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin:$HOME/.cargo/bin"
 D="${0:A:h}"
 exec python3 -I - "$D" <<'PY'
-import json, os, re, shutil, signal, subprocess, sys, time
+import hashlib, json, os, re, shutil, signal, subprocess, sys, time
 D = sys.argv[1]
 def out(o):
     print(json.dumps(o, ensure_ascii=False)); sys.exit(0)
@@ -47,10 +47,11 @@ if p.returncode != 0:
     err("Script exited with code %d.%s" % (p.returncode, ("\n" + tail) if tail else ""), title)
 lines = [l.strip() for l in so.splitlines() if l.strip()]
 if not lines: err("Script printed nothing; last stdout line must be an image path or JSON." + (("\n" + tail) if tail else ""), title)
-last, img = lines[-1], ""
+last, img, extra = lines[-1], "", {}
 if last.startswith("{"):
     try:
         j = json.loads(last); img = str(j.get("image", "")); title = str(j.get("title") or title)
+        extra = {k: j[k] for k in ("caption", "note", "updated", "status") if j.get(k)}
     except ValueError: err("Last stdout line looks like JSON but is invalid.", title)
 else: img = last
 if img.startswith("file://"): img = img[7:]
@@ -58,11 +59,17 @@ if not os.path.isabs(img) or not re.search(r'\.(png|jpe?g|webp)$', img, re.I) or
     err("Last stdout line is not an existing absolute image path (.png/.jpg/.webp): " + redact(img)[:200], title)
 cd = os.path.join(D, "cache"); os.makedirs(cd, exist_ok=True)
 ext = os.path.splitext(img)[1].lower()
-dst = os.path.join(cd, "img_%d%s" % (time.time_ns() // 1000000, ext))
-shutil.copyfile(img, dst)
-fs = sorted((f for f in os.listdir(cd) if f.startswith("img_")), reverse=True)
-for f in fs[3:]:
-    try: os.remove(os.path.join(cd, f))
+# Named by content and copied only when new: an unchanged picture keeps its path and file time, so the card's
+# picture map stays the same and a refresh updates the card in place instead of rebuilding its frame.
+with open(img, "rb") as fh: digest = hashlib.sha256(fh.read()).hexdigest()[:16]
+dst = os.path.join(cd, "img_h%s%s" % (digest, ext))
+if not os.path.isfile(dst): shutil.copyfile(img, dst)
+fs = sorted((os.path.join(cd, f) for f in os.listdir(cd) if f.startswith("img_") and os.path.join(cd, f) != dst),
+            key=lambda f: os.path.getmtime(f) if os.path.exists(f) else 0, reverse=True)
+for f in fs[2:]:
+    try: os.remove(f)
     except OSError: pass
-out({"title": title, "image": dst})
+o = {"title": title, "image": dst, "updated": time.strftime("%Y-%m-%dT%H:%M:%S%z")}
+o.update(extra)
+out(o)
 PY
